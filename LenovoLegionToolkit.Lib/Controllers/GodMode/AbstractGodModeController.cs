@@ -2,13 +2,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.Utils;
 
 namespace LenovoLegionToolkit.Lib.Controllers.GodMode;
 
-public abstract class AbstractGodModeController(GodModeSettings settings)
+public abstract class AbstractGodModeController(GodModeSettings settings, BatteryTdpGuard batteryTdpGuard)
     : IGodModeController
 {
     public event EventHandler<Guid>? PresetChanged;
@@ -40,13 +41,13 @@ public abstract class AbstractGodModeController(GodModeSettings settings)
         if (!IsValidStore(store))
         {
             if (Log.Instance.IsTraceEnabled)
-                Log.Instance.Trace($"Loading default state...");
+                Log.Instance.Trace($"Loading default state (seeding Quiet/Balanced/Performance presets)...");
 
-            var id = Guid.NewGuid();
+            var (activeId, presets) = GodModePresetDefaults.Build(defaultState);
             return new GodModeState
             {
-                ActivePresetId = id,
-                Presets = new Dictionary<Guid, GodModePreset> { { id, defaultState } }.AsReadOnlyDictionary()
+                ActivePresetId = activeId,
+                Presets = presets.AsReadOnlyDictionary()
             };
         }
 
@@ -115,6 +116,13 @@ public abstract class AbstractGodModeController(GodModeSettings settings)
     protected abstract Task<GodModePreset> GetDefaultStateAsync();
 
     protected void RaisePresetChanged(Guid presetId) => PresetChanged?.Invoke(this, presetId);
+
+    /// <summary>Active preset as it should be written to hardware - capped by <see cref="BatteryTdpGuard"/> on battery.</summary>
+    protected async Task<(Guid, GodModeSettings.GodModeSettingsStore.Preset)> GetActivePresetForApplyAsync()
+    {
+        var (id, preset) = await GetActivePresetAsync().ConfigureAwait(false);
+        return (id, await batteryTdpGuard.FilterAsync(preset).ConfigureAwait(false));
+    }
 
     protected async Task<(Guid, GodModeSettings.GodModeSettingsStore.Preset)> GetActivePresetAsync()
     {

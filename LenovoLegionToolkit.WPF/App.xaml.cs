@@ -14,6 +14,11 @@ using System.Windows.Threading;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Automation;
 using LenovoLegionToolkit.Lib.Controllers;
+using LenovoLegionToolkit.Lib.Controllers.AutoOverclock;
+using LenovoLegionToolkit.Lib.Controllers.Cooling;
+using LenovoLegionToolkit.Lib.Controllers.GodMode;
+using LenovoLegionToolkit.Lib.Controllers.Keybind;
+using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Features;
 using LenovoLegionToolkit.Lib.Features.Hybrid;
@@ -24,6 +29,8 @@ using LenovoLegionToolkit.Lib.Integrations;
 using LenovoLegionToolkit.Lib.Listeners;
 using LenovoLegionToolkit.Lib.Macro;
 using LenovoLegionToolkit.Lib.Services;
+using LenovoLegionToolkit.Lib.Settings;
+using LenovoLegionToolkit.WPF.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
 using LenovoLegionToolkit.Lib.Utils;
 using LenovoLegionToolkit.WPF.CLI;
@@ -114,6 +121,7 @@ public partial class App
         IoCContainer.Resolve<HttpClientFactory>().SetProxy(flags.ProxyUrl, flags.ProxyUsername, flags.ProxyPassword, flags.ProxyAllowAllCerts);
 
         IoCContainer.Resolve<PowerModeFeature>().AllowAllPowerModesOnBattery = flags.AllowAllPowerModesOnBattery;
+        IoCContainer.Resolve<BatteryTdpGuard>().Bypass = flags.AllowAllPowerModesOnBattery;
         IoCContainer.Resolve<RGBKeyboardBacklightController>().ForceDisable = flags.ForceDisableRgbKeyboardSupport;
         IoCContainer.Resolve<SpectrumKeyboardBacklightController>().ForceDisable = flags.ForceDisableSpectrumKeyboardSupport;
         IoCContainer.Resolve<WhiteKeyboardLenovoLightingBacklightFeature>().ForceDisable = flags.ForceDisableLenovoLighting;
@@ -126,6 +134,7 @@ public partial class App
         AutomationPage.EnableHybridModeAutomation = flags.EnableHybridModeAutomation;
 
         await LogSoftwareStatusAsync();
+        await InitThermalCalibrationRecoveryAsync();
         await InitPowerModeFeatureAsync();
         await InitBatteryFeatureAsync();
         await InitRgbKeyboardControllerAsync();
@@ -134,6 +143,11 @@ public partial class App
         await InitHybridModeAsync();
         await InitAutomationProcessorAsync();
         InitMacroController();
+        InitKeybindController();
+        await InitAutoOverclockRecoveryAsync();
+        InitCalibrationResume();
+        await InitCoolModeAsync();
+        InitPowerProfiles();
 
         await IoCContainer.Resolve<AIController>().StartIfNeededAsync();
         await IoCContainer.Resolve<HWiNFOIntegration>().StartStopIfNeededAsync();
@@ -171,6 +185,9 @@ public partial class App
             mainWindow.Show();
         }
 
+        if (IoCContainer.Resolve<DashboardSettings>().Store.OverlayShowOnStartup && !IsStatsOverlayVisible)
+            ToggleStatsOverlay();
+
         if (Log.Instance.IsTraceEnabled)
             Log.Instance.Trace($"Start up complete");
     }
@@ -198,6 +215,13 @@ public partial class App
 
     public async Task ShutdownAsync()
     {
+        try
+        {
+            if (IoCContainer.TryResolve<CoolModeController>() is { IsRunning: true } coolModeController)
+                await coolModeController.StopAsync();
+        }
+        catch { /* Best effort: the loop also restores its snapshot when it faults. */ }
+
         try
         {
             if (IoCContainer.TryResolve<AIController>() is { } aiController)
@@ -595,6 +619,258 @@ public partial class App
     private static void InitMacroController()
     {
         var controller = IoCContainer.Resolve<MacroController>();
-        controller.Start();
+        if (controller.IsEnabled)
+            controller.Start();
+    }
+
+    private static void InitKeybindController()
+    {
+        var controller = IoCContainer.Resolve<KeybindController>();
+        controller.ActionTriggered += KeybindController_ActionTriggered;
+        if (controller.IsEnabled && controller.GetBindings().Count > 0)
+            controller.Start();
+    }
+
+    private static async Task InitThermalCalibrationRecoveryAsync()
+    {
+        try
+        {
+            await IoCContainer.Resolve<ThermalCharacterizer>().RecoverIfNeededAsync();
+        }
+        catch (Exception ex)
+        {
+            if (Log.Instance.IsTraceEnabled)
+                Log.Instance.Trace($"Thermal calibration recovery failed.", ex);
+        }
+    }
+
+    private static async Task InitAutoOverclockRecoveryAsync()
+    {
+        try
+        {
+            await IoCContainer.Resolve<AutoOverclockController>().RecoverIfNeededAsync();
+        }
+        catch (Exception ex)
+        {
+            if (Log.Instance.IsTraceEnabled)
+                Log.Instance.Trace($"Auto-OC recovery failed.", ex);
+        }
+    }
+
+    private static void InitCalibrationResume()
+    {
+        // Calibration can be started from the Cool Mode window or the dashboard card; resume Cool Mode
+        // centrally when it ends, regardless of where it was launched.
+        var characterizer = IoCContainer.Resolve<ThermalCharacterizer>();
+        characterizer.Completed += async (_, _) => await CalibrationLauncher.ResumeCoolModeIfNeededAsync();
+        characterizer.Failed += async (_, _) => await CalibrationLauncher.ResumeCoolModeIfNeededAsync();
+    }
+
+    private static async Task InitCoolModeAsync()
+    {
+        try
+        {
+            var controller = IoCContainer.Resolve<CoolModeController>();
+            if (controller.IsEnabled)
+                await controller.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            if (Log.Instance.IsTraceEnabled)
+                Log.Instance.Trace($"Cool Mode startup failed.", ex);
+        }
+    }
+
+    private static void InitPowerProfiles()
+    {
+        try
+        {
+            IoCContainer.Resolve<PowerProfileController>().Start();
+        }
+        catch (Exception ex)
+        {
+            if (Log.Instance.IsTraceEnabled)
+                Log.Instance.Trace($"Power profiles startup failed.", ex);
+        }
+    }
+
+    private static async void KeybindController_ActionTriggered(object? sender, KeybindController.ActionTriggeredEventArgs e)
+    {
+        try
+        {
+            await HandleKeybindActionAsync(e.Action);
+        }
+        catch (PowerModeUnavailableWithoutACException)
+        {
+            // Performance / GodMode requested on battery - ignore.
+        }
+        catch (Exception ex)
+        {
+            if (Log.Instance.IsTraceEnabled)
+                Log.Instance.Trace($"Failed to handle keybind action {e.Action}.", ex);
+        }
+    }
+
+    private static async Task HandleKeybindActionAsync(KeybindAction action)
+    {
+        switch (action)
+        {
+            case KeybindAction.CyclePowerMode:
+                await CyclePowerModeAsync();
+                break;
+            case KeybindAction.SetQuiet:
+                await SetPowerModeAsync(PowerModeState.Quiet);
+                break;
+            case KeybindAction.SetBalance:
+                await SetPowerModeAsync(PowerModeState.Balance);
+                break;
+            case KeybindAction.SetPerformance:
+                await SetPowerModeAsync(PowerModeState.Performance);
+                break;
+            case KeybindAction.SetGodMode:
+                await SetPowerModeAsync(PowerModeState.GodMode);
+                break;
+            case KeybindAction.ToggleCoolMode:
+                await ToggleCoolModeAsync();
+                break;
+            case KeybindAction.NextGodModePreset:
+                await NextGodModePresetAsync();
+                break;
+            case KeybindAction.ToggleOverlay:
+                Current.Dispatcher.Invoke(ToggleStatsOverlay);
+                break;
+            case KeybindAction.SetCoolBalanced:
+                await ApplyPerformanceModeAsync(ThermalFocus.Balanced, ThermalProfile.Cool);
+                break;
+            case KeybindAction.SetCoolCpu:
+                await ApplyPerformanceModeAsync(ThermalFocus.Cpu, ThermalProfile.Cool);
+                break;
+            case KeybindAction.SetCoolGpu:
+                await ApplyPerformanceModeAsync(ThermalFocus.Gpu, ThermalProfile.Cool);
+                break;
+            case KeybindAction.SetPerformanceBalanced:
+                await ApplyPerformanceModeAsync(ThermalFocus.Balanced, ThermalProfile.Performance);
+                break;
+            case KeybindAction.SetPerformanceCpu:
+                await ApplyPerformanceModeAsync(ThermalFocus.Cpu, ThermalProfile.Performance);
+                break;
+            case KeybindAction.SetPerformanceGpu:
+                await ApplyPerformanceModeAsync(ThermalFocus.Gpu, ThermalProfile.Performance);
+                break;
+            case KeybindAction.CycleProfile:
+                await IoCContainer.Resolve<PowerProfileController>().CycleAsync();
+                break;
+            case KeybindAction.SetProfilePerformance:
+                await IoCContainer.Resolve<PowerProfileController>().ApplyAsync(PowerProfileKind.Performance);
+                break;
+            case KeybindAction.SetProfileBalanced:
+                await IoCContainer.Resolve<PowerProfileController>().ApplyAsync(PowerProfileKind.Balanced);
+                break;
+            case KeybindAction.SetProfileQuiet:
+                await IoCContainer.Resolve<PowerProfileController>().ApplyAsync(PowerProfileKind.Quiet);
+                break;
+            case KeybindAction.SetProfileCool:
+                await IoCContainer.Resolve<PowerProfileController>().ApplyAsync(PowerProfileKind.Cool);
+                break;
+            case KeybindAction.SetProfileBatterySaver:
+                await IoCContainer.Resolve<PowerProfileController>().ApplyAsync(PowerProfileKind.BatterySaver);
+                break;
+            case KeybindAction.SetProfileCustom:
+                await IoCContainer.Resolve<PowerProfileController>().ApplyAsync(PowerProfileKind.Custom);
+                break;
+            case KeybindAction.None:
+            default:
+                break;
+        }
+    }
+
+    private static async Task ApplyPerformanceModeAsync(ThermalFocus focus, ThermalProfile profile)
+    {
+        var settings = IoCContainer.Resolve<CoolModeSettings>();
+        settings.Store.Mode = new PerformanceMode(focus, profile);
+        settings.Store.Config = settings.Store.Config with
+        {
+            Focus = focus,
+            GpuPriority = focus == ThermalFocus.Gpu
+        };
+        settings.Store.Enabled = true;
+        settings.SynchronizeStore();
+
+        var controller = IoCContainer.Resolve<CoolModeController>();
+        if (controller.IsRunning)
+            await controller.StopAsync();
+        await controller.StartAsync();
+    }
+
+    private static async Task SetPowerModeAsync(PowerModeState state)
+    {
+        var feature = IoCContainer.Resolve<PowerModeFeature>();
+        await feature.SetStateAsync(state);
+        await feature.EnsureCorrectWindowsPowerSettingsAreSetAsync();
+        await feature.EnsureGodModeStateIsAppliedAsync();
+    }
+
+    private static async Task CyclePowerModeAsync()
+    {
+        var feature = IoCContainer.Resolve<PowerModeFeature>();
+        var all = await feature.GetAllStatesAsync();
+        if (all.Length < 2)
+            return;
+
+        var current = await feature.GetStateAsync();
+        var index = Array.IndexOf(all, current);
+        var next = all[(index + 1) % all.Length];
+        await SetPowerModeAsync(next);
+    }
+
+    private static async Task ToggleCoolModeAsync()
+    {
+        var controller = IoCContainer.Resolve<CoolModeController>();
+        if (controller.IsRunning)
+        {
+            controller.IsEnabled = false;
+            await controller.StopAsync();
+        }
+        else
+        {
+            controller.IsEnabled = true;
+            await controller.StartAsync();
+        }
+    }
+
+    private static StatsOverlayWindow? _statsOverlay;
+
+    public static bool IsStatsOverlayVisible => _statsOverlay is not null;
+
+    public static void ToggleStatsOverlay()
+    {
+        if (_statsOverlay is null)
+        {
+            _statsOverlay = new StatsOverlayWindow();
+            _statsOverlay.Closed += (_, _) => _statsOverlay = null;
+            _statsOverlay.Show();
+        }
+        else
+        {
+            _statsOverlay.Close();
+            _statsOverlay = null;
+        }
+    }
+
+    public static void RefreshStatsOverlay() => _statsOverlay?.ApplySettings();
+
+    private static async Task NextGodModePresetAsync()
+    {
+        var controller = IoCContainer.Resolve<GodModeController>();
+        var state = await controller.GetStateAsync();
+        if (state.Presets.Count < 2)
+            return;
+
+        var ids = state.Presets.Keys.ToArray();
+        var index = Array.IndexOf(ids, state.ActivePresetId);
+        var next = ids[(index + 1) % ids.Length];
+
+        await controller.SetStateAsync(state with { ActivePresetId = next });
+        await controller.ApplyStateAsync();
     }
 }

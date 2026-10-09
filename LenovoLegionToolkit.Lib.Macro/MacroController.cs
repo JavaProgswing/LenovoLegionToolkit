@@ -57,6 +57,10 @@ public class MacroController
     {
         _settings.Store.IsEnabled = enabled;
         _settings.SynchronizeStore();
+        if (enabled)
+            Start();
+        else
+            Stop();
     }
 
     public Dictionary<MacroIdentifier, MacroSequence> GetSequences() => _settings.Store.Sequences;
@@ -71,10 +75,19 @@ public class MacroController
 
     public void Start()
     {
-        if (_kbHook != default)
+        if (!IsEnabled || _kbHook != default)
             return;
 
         _kbHook = PInvoke.SetWindowsHookEx(WINDOWS_HOOK_ID.WH_KEYBOARD_LL, _kbProc, HINSTANCE.Null, 0);
+    }
+
+    public void Stop()
+    {
+        StopRecording();
+        if (_kbHook == default)
+            return;
+        PInvoke.UnhookWindowsHookEx(_kbHook);
+        _kbHook = default;
     }
 
     public void StartRecording(MacroRecorderSettings settings = MacroRecorderSettings.Keyboard) => _recorder.StartRecording(settings);
@@ -94,7 +107,10 @@ public class MacroController
         _player.InterruptIfNeeded(kbStruct);
 
         var shouldRun = !_recorder.IsRecording;
-        shouldRun &= kbStruct.flags == 0;
+        // Was `kbStruct.flags == 0`, which dropped EXTENDED-flagged keys sent by
+        // many external keyboards (e.g. Aula F75). Mask the bits we actually care
+        // about (non-injected key-down) so external keyboards work too.
+        shouldRun &= KeyboardHookFlags.IsActionableKeyDown((uint)kbStruct.flags);
         shouldRun &= _settings.Store.Sequences.GetValueOrNull(new(MacroSource.Keyboard, kbStruct.vkCode))?.Events?.Length > 0;
         shouldRun &= AllowedKeys.Contains(kbStruct.vkCode);
 

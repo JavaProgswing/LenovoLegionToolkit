@@ -20,6 +20,7 @@ using LenovoLegionToolkit.WPF.Extensions;
 using LenovoLegionToolkit.WPF.Resources;
 using LenovoLegionToolkit.WPF.Utils;
 using LenovoLegionToolkit.WPF.Windows;
+using LenovoLegionToolkit.WPF.Windows.Dashboard;
 using LenovoLegionToolkit.WPF.Windows.Settings;
 
 namespace LenovoLegionToolkit.WPF.Pages;
@@ -304,6 +305,24 @@ public partial class SettingsPage
             return;
 
         var window = new SelectSmartKeyPipelinesWindow(isDoublePress: true) { Owner = Window.GetWindow(this) };
+        window.ShowDialog();
+    }
+
+    private void KeybindsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new KeybindSettingsWindow { Owner = Window.GetWindow(this) };
+        window.ShowDialog();
+    }
+
+    private void ModesButton_Click(object sender, RoutedEventArgs e) =>
+        (Window.GetWindow(this) as MainWindow)?.NavigateTo("modes");
+
+    private void OverlayButton_Click(object sender, RoutedEventArgs e) =>
+        (Window.GetWindow(this) as MainWindow)?.NavigateTo("monitor");
+
+    private void CoolModeButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new CoolModeWindow { Owner = Window.GetWindow(this) };
         window.ShowDialog();
     }
 

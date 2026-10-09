@@ -21,6 +21,46 @@
             FontWeight="Medium"
             Text="{x:Static resources:Resource.SettingsPage_Title}" />
 
+        <custom:CardControl Margin="0,0,0,8" Icon="Keyboard24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Custom Keybinds" Subtitle="Bind keys to power modes, cool mode and the overlay. Works on external keyboards." />
+            </custom:CardControl.Header>
+            <wpfui:Button
+                MinWidth="120"
+                Click="KeybindsButton_Click"
+                Content="Configure" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="TopSpeed24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Modes &amp; battery rules" Subtitle="Edit the six profiles, auto-switch on charger/battery, and the battery TDP cap for Custom mode." />
+            </custom:CardControl.Header>
+            <wpfui:Button
+                MinWidth="120"
+                Click="ModesButton_Click"
+                Content="Open" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="DataUsage24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Stats overlay" Subtitle="Pick metrics from every source, position (top/bottom left, middle, right), layout and refresh rate." />
+            </custom:CardControl.Header>
+            <wpfui:Button
+                MinWidth="120"
+                Click="OverlayButton_Click"
+                Content="Open" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,24" Icon="Temperature24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Cool Mode" Subtitle="Target temperature, anticipation, fan hysteresis, power floor and calibration. Runs in Custom mode; the Cool profile sets that up for you." />
+            </custom:CardControl.Header>
+            <wpfui:Button
+                MinWidth="120"
+                Click="CoolModeButton_Click"
+                Content="Configure" />
+        </custom:CardControl>
+
         <custom:CardControl
             x:Name="_langCardControl"
             Margin="0,0,0,8"

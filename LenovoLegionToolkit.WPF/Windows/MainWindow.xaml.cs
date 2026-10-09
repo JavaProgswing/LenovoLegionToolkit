@@ -334,6 +334,9 @@ public partial class MainWindow
         window.ShowDialog();
     }
 
+    /// <summary>Navigate to a page by its PageTag (e.g. "modes", "monitor").</summary>
+    public void NavigateTo(string pageTag) => _navigationStore.Navigate(pageTag);
+
     public void SendToTray()
     {
         if (!_applicationSettings.Store.MinimizeToTray)

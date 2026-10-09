@@ -181,6 +181,7 @@ public partial class AutomationPage
             new PlaySoundAutomationStep(default),
             new PortsBacklightAutomationStep(default),
             new PowerModeAutomationStep(default),
+            new PowerProfileAutomationStep(default),
             new QuickActionAutomationStep(default),
             new RefreshRateAutomationStep(default),
             new ResolutionAutomationStep(default),

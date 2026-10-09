@@ -1,7 +1,11 @@
 using Autofac;
 using LenovoLegionToolkit.Lib.AutoListeners;
 using LenovoLegionToolkit.Lib.Controllers;
+using LenovoLegionToolkit.Lib.Controllers.AutoOverclock;
+using LenovoLegionToolkit.Lib.Controllers.Cooling;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
+using LenovoLegionToolkit.Lib.Controllers.Profiles;
+using LenovoLegionToolkit.Lib.Controllers.Telemetry;
 using LenovoLegionToolkit.Lib.Controllers.Sensors;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Features;
@@ -34,9 +38,14 @@ public class IoCModule : Module
         builder.Register<VantageDisabler>();
 
         builder.Register<ApplicationSettings>();
+        builder.Register<AutoOverclockSettings>();
         builder.Register<BalanceModeSettings>();
+        builder.Register<CoolModeSettings>();
+        builder.Register<ThermalCharacterizationSettings>();
         builder.Register<GodModeSettings>();
         builder.Register<GPUOverclockSettings>();
+        builder.Register<KeybindSettings>();
+        builder.Register<PowerProfileSettings>();
         builder.Register<IntegrationsSettings>();
         builder.Register<PackageDownloaderSettings>();
         builder.Register<RGBKeyboardSettings>();
@@ -113,6 +122,19 @@ public class IoCModule : Module
         builder.Register<SensorsAutoListener>();
 
         builder.Register<AIController>();
+        builder.Register<AutoOverclockController>();
+        builder.Register<CoolModeController>();
+        builder.Register<CoolModeEnvironment>();         // registered as ICoolModeEnvironment
+        builder.Register<BatteryTdpGuard>();
+        builder.Register<PowerProfileController>();
+        builder.Register<TelemetryService>();
+        builder.Register<CoolModeDataLogger>();
+        builder.Register<HeuristicCoolModePolicy>(true); // concrete-only: base fallback
+        builder.Register<LearnedCoolModePolicy>(true);   // concrete-only: fallback for ThermalAwareCoolModePolicy
+        builder.Register<ThermalAwareCoolModePolicy>();   // registered as ICoolModePolicy (proactive; falls back learned -> heuristic)
+        builder.Register<ThermalCharacterizer>();
+        builder.RegisterInstance(FanQuantizer.Default).AsSelf().SingleInstance();
+        builder.Register<SensorWatchStabilityProbe>();
         builder.Register<DisplayBrightnessController>();
         builder.Register<GodModeController>();
         builder.Register<GodModeControllerV1>(true);

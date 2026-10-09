@@ -65,6 +65,18 @@
             IndicatorVerticalAlignment="Center">
             <wpfui:DynamicScrollViewer x:Name="_groupsScrollViewer">
                 <StackPanel>
+                    <custom:CardControl Margin="0,0,16,8">
+                        <custom:CardControl.Header>
+                            <controls:CardHeaderControl Title="Mode selector" Subtitle="One-click profiles (Performance, Balanced, Quiet, Cool, Battery, Custom) at the top." />
+                        </custom:CardControl.Header>
+                        <wpfui:ToggleSwitch x:Name="_profileBarSwitch" />
+                    </custom:CardControl>
+                    <custom:CardControl Margin="0,0,16,8">
+                        <custom:CardControl.Header>
+                            <controls:CardHeaderControl Title="Cool Mode card" Subtitle="Live Cool Mode state, quick focus/profile and calibration." />
+                        </custom:CardControl.Header>
+                        <wpfui:ToggleSwitch x:Name="_coolModeSwitch" />
+                    </custom:CardControl>
                     <custom:CardControl Margin="0,0,16,16">
                         <custom:CardControl.Header>
                             <controls:CardHeaderControl Title="{x:Static resources:Resource.EditDashboardWindow_Sensors}" />

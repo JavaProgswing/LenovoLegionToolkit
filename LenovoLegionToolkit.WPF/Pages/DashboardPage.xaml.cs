@@ -37,6 +37,8 @@ public partial class DashboardPage
         ScrollHost?.ScrollToTop();
 
         _sensors.Visibility = _dashboardSettings.Store.ShowSensors ? Visibility.Visible : Visibility.Collapsed;
+        _profileBar.Visibility = _dashboardSettings.Store.ShowProfileBar ? Visibility.Visible : Visibility.Collapsed;
+        _coolMode.Visibility = _dashboardSettings.Store.ShowCoolModeCard ? Visibility.Visible : Visibility.Collapsed;
 
         _dashboardGroupControls.Clear();
         _content.ColumnDefinitions.Clear();

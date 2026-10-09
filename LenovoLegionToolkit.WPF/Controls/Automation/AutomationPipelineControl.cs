@@ -375,6 +375,7 @@ public class AutomationPipelineControl : UserControl
             TurnOffWiFiAutomationStep s => new TurnOffWiFiAutomationStepControl(s),
             TurnOnWiFiAutomationStep s => new TurnOnWiFiAutomationStepControl(s),
             FanFullSpeedAutomationStep s => new FanFullSpeedAutomationStepControl(s),
+            PowerProfileAutomationStep s => new PowerProfileAutomationStepControl(s),
             GSyncAutomationStep s => new GSyncAutomationStepControl(s),
             TurnOnBluetoothAutomationStep s => new TurnOnBluetoothAutomationStepControl(s),
             TurnOffBluetoothAutomationStep s => new TurnOffBluetoothAutomationStepControl(s),

@@ -13,7 +13,7 @@ using NvAPIWrapper.Native.GPU.Structures;
 
 namespace LenovoLegionToolkit.Lib.Controllers;
 
-public class GPUOverclockController
+public class GPUOverclockController : IGPUOverclockController
 {
     private readonly GPUOverclockSettings _settings;
     private readonly VantageDisabler _vantageDisabler;

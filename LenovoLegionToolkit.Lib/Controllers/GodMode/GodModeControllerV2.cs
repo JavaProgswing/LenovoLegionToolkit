@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.SoftwareDisabler;
@@ -13,8 +14,9 @@ namespace LenovoLegionToolkit.Lib.Controllers.GodMode;
 public class GodModeControllerV2(
     GodModeSettings settings,
     VantageDisabler vantageDisabler,
-    LegionZoneDisabler legionZoneDisabler)
-    : AbstractGodModeController(settings)
+    LegionZoneDisabler legionZoneDisabler,
+    BatteryTdpGuard batteryTdpGuard)
+    : AbstractGodModeController(settings, batteryTdpGuard)
 {
     public override Task<bool> NeedsVantageDisabledAsync() => Task.FromResult(true);
     public override Task<bool> NeedsLegionZoneDisabledAsync() => Task.FromResult(true);
@@ -38,7 +40,7 @@ public class GodModeControllerV2(
         if (Log.Instance.IsTraceEnabled)
             Log.Instance.Trace($"Applying state...");
 
-        var (presetId, preset) = await GetActivePresetAsync().ConfigureAwait(false);
+        var (presetId, preset) = await GetActivePresetForApplyAsync().ConfigureAwait(false);
 
         var settings = new Dictionary<CapabilityID, StepperValue?>
         {
