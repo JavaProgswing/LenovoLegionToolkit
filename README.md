@@ -61,7 +61,10 @@ Please be patient and read through this readme carefully - it contains important
 
 You can download the program by the following ways:
 
-- Manually from the [Releases page](https://github.com/BartoszCichecki/LenovoLegionToolkit/releases/latest)
+- This fork: from its [Releases page](https://github.com/JavaProgswing/LenovoLegionToolkit/releases/latest)
+
+The package managers below install the original, archived version without the [features of this fork](docs/FEATURES.md):
+
 - Using [winget](https://github.com/microsoft/winget-cli):
 
   ```sh

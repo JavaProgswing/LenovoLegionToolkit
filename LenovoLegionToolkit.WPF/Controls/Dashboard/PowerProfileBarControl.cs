@@ -33,7 +33,7 @@ public class PowerProfileBarControl : UserControl
         _status.SetResourceReference(StyleProperty, "Caption");
         _status.Margin = new Thickness(12, 2, 0, 0);
 
-        var customize = new Hyperlink { Content = "Customize", Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
+        var customize = new Hyperlink { Content = "Edit modes", Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center };
         customize.Click += (_, _) => (Window.GetWindow(this) as MainWindow)?.NavigateTo("modes");
         DockPanel.SetDock(customize, Dock.Right);
 

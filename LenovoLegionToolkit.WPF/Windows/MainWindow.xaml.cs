@@ -49,6 +49,7 @@ public partial class MainWindow
     public bool SuppressClosingEventHandler { get; set; }
 
     public Snackbar Snackbar => _snackbar;
+    public System.Windows.Controls.ContextMenu? TrayMenu => _trayHelper?.Menu;
 
     public MainWindow()
     {
@@ -108,7 +109,7 @@ public partial class MainWindow
         foreach (var item in _navigationStore.Items.OfType<NavigationItem>())
             InputBindings.Add(new KeyBinding(new ActionCommand(() => _navigationStore.Navigate(item.PageTag)), (Key)key++, ModifierKeys.Control));
 
-        var trayHelper = new TrayHelper(_navigationStore, BringToForeground, TrayTooltipEnabled);
+        var trayHelper = new TrayHelper(BringToForeground, TrayTooltipEnabled);
         await trayHelper.InitializeAsync();
         trayHelper.MakeVisible();
         _trayHelper = trayHelper;

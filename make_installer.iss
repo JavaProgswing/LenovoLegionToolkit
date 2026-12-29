@@ -3,11 +3,11 @@
 #define MyAppName "Lenovo Legion Toolkit"
 #define MyAppNameCompact "LenovoLegionToolkit"
 #define MyAppPublisher "Bartosz Cichecki"
-#define MyAppURL "https://github.com/BartoszCichecki/LenovoLegionToolkit"
+#define MyAppURL "https://github.com/JavaProgswing/LenovoLegionToolkit"
 #define MyAppExeName "Lenovo Legion Toolkit.exe"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "2.33.0"
+  #define MyAppVersion "2.34.0"
 #endif
 
 [Setup]

@@ -22,6 +22,10 @@ public static class NVAPIExtensions
 
         foreach (var app in apps)
         {
+            // Reading the sensors makes this app a "user" of the GPU; it must not keep it marked as in use.
+            if (app.ProcessId == Environment.ProcessId)
+                continue;
+
             try
             {
                 var process = Process.GetProcessById(app.ProcessId);

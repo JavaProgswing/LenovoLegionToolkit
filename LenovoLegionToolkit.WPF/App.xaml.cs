@@ -896,6 +896,9 @@ public partial class App
     {
         try
         {
+            // We are inside the keyboard hook here: every key press in Windows waits until it returns, and Windows
+            // silently removes hooks that are slow. Do the work after returning.
+            await Dispatcher.Yield(DispatcherPriority.Normal);
             await HandleKeybindActionAsync(e.Action);
         }
         catch (PowerModeUnavailableWithoutACException)

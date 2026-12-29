@@ -23,6 +23,9 @@ public partial class BatteryPage
     private readonly TelemetryService _telemetry = IoCContainer.Resolve<TelemetryService>();
 
     private IDisposable? _subscription;
+    private DateTime? _onBatterySince;
+    private DateTime _onBatterySinceRead;
+    private PowerAdapterStatus? _onBatterySinceAdapter;
 
     public BatteryPage()
     {
@@ -60,16 +63,24 @@ public partial class BatteryPage
         if (snapshot.Battery is not { } batteryInfo)
             return;
 
-        DateTime? onBatterySince = null;
-        try
+        // This searches the whole Windows event log. The answer only changes with the charger.
+        if (_onBatterySinceAdapter != snapshot.Adapter || DateTime.UtcNow - _onBatterySinceRead > TimeSpan.FromMinutes(1))
         {
-            onBatterySince = Battery.GetOnBatterySince();
+            _onBatterySinceAdapter = snapshot.Adapter;
+            _onBatterySinceRead = DateTime.UtcNow;
+            try
+            {
+                _onBatterySince = Battery.GetOnBatterySince();
+            }
+            catch (Exception ex)
+            {
+                _onBatterySince = null;
+                if (Log.Instance.IsTraceEnabled)
+                    Log.Instance.Trace($"Could not read on-battery-since.", ex);
+            }
         }
-        catch (Exception ex)
-        {
-            if (Log.Instance.IsTraceEnabled)
-                Log.Instance.Trace($"Could not read on-battery-since.", ex);
-        }
+
+        var onBatterySince = _onBatterySince;
 
         Dispatcher.BeginInvoke(() =>
         {

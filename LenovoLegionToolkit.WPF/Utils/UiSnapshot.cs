@@ -16,6 +16,7 @@ using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.WPF.Settings;
 using LenovoLegionToolkit.WPF.Windows;
 using LenovoLegionToolkit.WPF.Windows.Dashboard;
+using LenovoLegionToolkit.WPF.Windows.Utils;
 
 namespace LenovoLegionToolkit.WPF.Utils;
 
@@ -70,6 +71,7 @@ public static class UiSnapshot
             keybinds.Close();
 
             await SaveOverlaysAsync(folder);
+            await SaveTrayAsync(window, folder);
 
             window.Width = window.MinWidth;
             foreach (var page in new[] { "dashboard", "modes", "monitor" })
@@ -85,6 +87,28 @@ public static class UiSnapshot
         {
             File.WriteAllText(Path.Combine(folder, "error.txt"), ex.ToString());
         }
+    }
+
+    private static async Task SaveTrayAsync(MainWindow window, string folder)
+    {
+        var popup = await StatusWindow.CreateAsync();
+        popup.Left = -32000;
+        popup.Show();
+        await Task.Delay(500);
+        Save(popup, Path.Combine(folder, "tray_popup.png"));
+        popup.Close();
+
+        if (window.TrayMenu is not { } menu)
+            return;
+
+        // Opening it would show it on the desktop; a second menu is not needed either, so lay this one out by hand.
+        menu.Resources = App.Current.Resources;
+        menu.ApplyTemplate();
+        menu.Measure(new Size(600, 2000));
+        menu.Arrange(new Rect(menu.DesiredSize));
+        menu.UpdateLayout();
+        await Task.Delay(300);
+        Save(window, menu, Path.Combine(folder, "tray_menu.png"));
     }
 
     private static async Task SaveOverlaysAsync(string folder)

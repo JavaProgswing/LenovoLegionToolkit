@@ -78,12 +78,21 @@ public partial class KeybindSettingsWindow
             return;
         }
 
-        _capturedVk = vk;
-        _capturedModifiers = ToModifiers(Keyboard.Modifiers);
+        var modifiers = ToModifiers(Keyboard.Modifiers);
         _recording = false;
         _recordButton.Content = "Record key";
-        _statusText.Text = $"Captured: {Combo(_capturedModifiers, _capturedVk)}";
         e.Handled = true;
+
+        if (!KeybindMatcher.CanBind(vk, modifiers))
+        {
+            _capturedVk = 0;
+            _statusText.Text = $"{Combo(modifiers, vk)} is needed for typing. Add Ctrl, Alt or Win.";
+            return;
+        }
+
+        _capturedVk = vk;
+        _capturedModifiers = modifiers;
+        _statusText.Text = $"{Combo(modifiers, vk)} recorded. Now press Add.";
     }
 
     private static KeybindModifiers ToModifiers(ModifierKeys mods)
@@ -125,7 +134,7 @@ public partial class KeybindSettingsWindow
         UpdateStatus();
     }
 
-    private void UpdateStatus() => _statusText.Text = _bindings.Count switch { 0 => "No shortcuts yet.", 1 => "1 shortcut.", var n => $"{n} shortcuts." };
+    private void UpdateStatus() => _statusText.Text = _bindings.Count switch { 0 => "Pick an action, record a key, then press Add.", 1 => "1 shortcut.", var n => $"{n} shortcuts." };
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {

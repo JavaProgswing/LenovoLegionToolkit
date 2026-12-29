@@ -127,6 +127,14 @@ public static class KeybindMatcher
         _ => KeybindModifiers.None
     };
 
+    /// <summary>
+    /// A bound key no longer reaches other apps, so a key that is needed for typing or navigating must be combined
+    /// with Ctrl, Alt or Win. Function, media, Pause and Scroll Lock keys may be used alone.
+    /// </summary>
+    public static bool CanBind(uint virtualKey, KeybindModifiers modifiers) =>
+        (modifiers & (KeybindModifiers.Ctrl | KeybindModifiers.Alt | KeybindModifiers.Win)) != 0
+        || virtualKey is >= 0x70 and <= 0x87 or >= 0xA6 and <= 0xB7 or 0x13 or 0x91;
+
     public static bool IsModifier(uint virtualKey) => ToModifier(virtualKey) != KeybindModifiers.None;
 
     /// <summary>

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 using LenovoLegionToolkit.Lib;
@@ -70,6 +71,9 @@ public static class ProfileVisuals
         return string.Join(" · ", parts);
     }
 
+    /// <summary>"1h 36m", "45m".</summary>
+    public static string Duration(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours}h {t.Minutes:00}m" : $"{t.Minutes}m";
+
     /// <summary>One line about where the power comes from, e.g. "On battery · 62% · 14.2 W · about 3h 05m left".</summary>
     public static string PowerStatus(TelemetrySnapshot s)
     {
@@ -93,7 +97,7 @@ public static class ProfileVisuals
         else if (s.BatteryWatts is > 0.05 and var charge)
             parts.Add($"charging at {charge:0} W");
         if (s.RuntimeAtAverage is { } left)
-            parts.Add($"about {(int)left.TotalHours}h {left.Minutes:00}m left");
+            parts.Add($"about {Duration(left)} left");
 
         return string.Join(" · ", parts);
     }

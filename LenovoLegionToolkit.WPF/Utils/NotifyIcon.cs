@@ -179,7 +179,8 @@ public class NotifyIcon : NativeWindow, IDisposable
 
         _showToolTipCancellationTokenSource?.Cancel();
 
-        _currentToolTipWindow?.Hide();
+        // Closed, not hidden: a new one is made for every hover and hidden windows are never freed.
+        _currentToolTipWindow?.Close();
         _currentToolTipWindow = null;
     }
 
