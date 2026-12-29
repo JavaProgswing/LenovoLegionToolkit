@@ -575,6 +575,13 @@ public readonly struct RGBColor(byte r, byte g, byte b)
     public static readonly RGBColor Red = new(255, 0, 0);
     public static readonly RGBColor Teal = new(0, 212, 255);
     public static readonly RGBColor White = new(255, 255, 255);
+    public static readonly RGBColor Blue = new(0, 80, 255);
+    public static readonly RGBColor Cyan = new(0, 255, 200);
+    public static readonly RGBColor Magenta = new(255, 0, 160);
+    public static readonly RGBColor Orange = new(255, 90, 0);
+    public static readonly RGBColor Amber = new(255, 170, 0);
+    public static readonly RGBColor Yellow = new(255, 220, 0);
+    public static readonly RGBColor Lime = new(120, 255, 40);
 
     public byte R { get; } = r;
     public byte G { get; } = g;

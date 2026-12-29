@@ -2,6 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Wpf.Ui.Controls;
 
 namespace LenovoLegionToolkit.WPF.Controls;
@@ -26,8 +27,12 @@ public class LoadableControl : UserControl
         get => _isLoading;
         set
         {
+            var finished = _isLoading && !value;
             _isLoading = value;
             UpdateLoadingState();
+
+            if (finished)
+                _contentPresenter.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
         }
     }
 

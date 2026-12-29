@@ -8,9 +8,9 @@
     xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="{x:Static resources:Resource.OverclockDiscreteGPUSettingsWindow_Title}"
     MinWidth="500"
-    MinHeight="275"
+    MinHeight="340"
     MaxWidth="500"
-    MaxHeight="275"
+    MaxHeight="340"
     FlowDirection="{x:Static utils:LocalizationHelper.Direction}"
     ResizeMode="NoResize"
     ShowInTaskbar="False"
@@ -54,6 +54,7 @@
 
             <Grid Grid.Row="0">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -111,6 +112,32 @@
                     Grid.Column="2"
                     Margin="0,16,0,0"
                     HorizontalContentAlignment="Right" />
+
+                <Grid
+                    Grid.Row="4"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="3"
+                    Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <wpfui:Button
+                        x:Name="_autoTuneButton"
+                        Grid.Column="0"
+                        MinWidth="120"
+                        Click="AutoTuneButton_Click"
+                        Content="Auto-tune" />
+                    <TextBlock
+                        x:Name="_autoTuneStatus"
+                        Grid.Column="1"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        TextWrapping="Wrap"
+                        Text="Run a game or benchmark, then Auto-tune to find a stable offset." />
+                </Grid>
             </Grid>
 
             <Grid

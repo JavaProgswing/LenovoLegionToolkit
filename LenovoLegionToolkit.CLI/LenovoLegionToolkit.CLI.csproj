@@ -8,8 +8,8 @@
         <Authors>Bartosz Cichecki;Yashasvi Allenkujur</Authors>
         <AssemblyName>llt</AssemblyName>
         <Platforms>x64</Platforms>
-        <FileVersion>2.27.0</FileVersion>
-        <Version>2.27.0</Version>
+        <FileVersion>2.33.0</FileVersion>
+        <Version>2.33.0</Version>
         <NeutralLanguage>en</NeutralLanguage>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">

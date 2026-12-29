@@ -159,6 +159,16 @@ public class PowerStateListener : IListener<PowerStateListener.ChangedEventArgs>
             });
         }
 
+        // Unplugging must re-apply Custom mode so BatteryTdpGuard engages the battery TDP cap.
+        if (powerStateEvent is PowerStateEvent.StatusChange && powerAdapterState is PowerAdapterStatus.Disconnected && _lastPowerAdapterState is not PowerAdapterStatus.Disconnected)
+        {
+            _ = Task.Run(async () =>
+            {
+                if (await _powerModeFeature.IsSupportedAsync().ConfigureAwait(false))
+                    await _powerModeFeature.EnsureGodModeStateIsAppliedAsync().ConfigureAwait(false);
+            });
+        }
+
         if (powerStateEvent is PowerStateEvent.StatusChange && powerAdapterState is PowerAdapterStatus.Connected)
         {
             _ = Task.Run(async () =>

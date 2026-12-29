@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Input;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Listeners;
+using LenovoLegionToolkit.Lib.Macro;
 using LenovoLegionToolkit.Lib.Messaging;
 using LenovoLegionToolkit.Lib.Messaging.Messages;
 using LenovoLegionToolkit.Lib.Settings;
@@ -151,11 +152,11 @@ public partial class MainWindow
         switch (WindowState)
         {
             case WindowState.Minimized:
-                SetEfficiencyMode(true);
+                UpdateEfficiencyMode();
                 SendToTray();
                 break;
             case WindowState.Normal:
-                SetEfficiencyMode(false);
+                UpdateEfficiencyMode();
                 BringToForeground();
                 break;
         }
@@ -334,15 +335,27 @@ public partial class MainWindow
         window.ShowDialog();
     }
 
+    /// <summary>Navigate to a page by its PageTag (e.g. "modes", "monitor").</summary>
+    public void NavigateTo(string pageTag) => _navigationStore.Navigate(pageTag);
+
     public void SendToTray()
     {
         if (!_applicationSettings.Store.MinimizeToTray)
             return;
 
-        SetEfficiencyMode(true);
+        UpdateEfficiencyMode();
         Hide();
         ShowInTaskbar = true;
     }
+
+    /// <summary>
+    /// Run at idle priority while minimized - except when the overlay is on screen or shortcuts are active. At idle
+    /// priority a busy game starves the overlay, and every key press in Windows waits for a starved keyboard hook.
+    /// </summary>
+    public void UpdateEfficiencyMode() =>
+        SetEfficiencyMode(WindowState == WindowState.Minimized
+                          && !App.IsStatsOverlayVisible
+                          && !IoCContainer.Resolve<KeybindController>().IsRunning);
 
     private static unsafe void SetEfficiencyMode(bool enabled)
     {

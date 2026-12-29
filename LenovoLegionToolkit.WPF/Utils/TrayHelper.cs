@@ -6,8 +6,10 @@ using System.Windows.Controls;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Automation;
 using LenovoLegionToolkit.Lib.Automation.Pipeline;
+using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.WPF.Assets;
 using LenovoLegionToolkit.WPF.Resources;
+using LenovoLegionToolkit.WPF.Windows;
 using LenovoLegionToolkit.WPF.Windows.Utils;
 using Wpf.Ui.Common;
 using Wpf.Ui.Controls;
@@ -88,6 +90,33 @@ public class TrayHelper : IDisposable
 
         _contextMenu.Items.Add(new Separator { Tag = NAVIGATION_TAG });
 
+        var modesMenuItem = new MenuItem { SymbolIcon = SymbolRegular.TopSpeed24, Header = "Mode", Tag = STATIC_TAG };
+        _contextMenu.Items.Add(modesMenuItem);
+
+        var overlayMenuItem = new MenuItem { SymbolIcon = SymbolRegular.DataUsage24, Tag = STATIC_TAG };
+        overlayMenuItem.Click += (_, _) =>
+        {
+            _contextMenu.IsOpen = false;
+            App.ToggleStatsOverlay();
+        };
+        _contextMenu.Items.Add(overlayMenuItem);
+
+        _contextMenu.Opened += (_, _) =>
+        {
+            overlayMenuItem.Header = App.IsStatsOverlayVisible ? "Hide overlay" : "Show overlay";
+            BuildModeItems(modesMenuItem);
+        };
+
+        _contextMenu.Items.Add(new Separator { Tag = STATIC_TAG });
+
+        var restartMenuItem = new MenuItem { SymbolIcon = SymbolRegular.ArrowSync24, Header = "Restart Legion Toolkit", Tag = STATIC_TAG };
+        restartMenuItem.Click += async (_, _) =>
+        {
+            _contextMenu.IsOpen = false;
+            await App.Current.RestartAppAsync();
+        };
+        _contextMenu.Items.Add(restartMenuItem);
+
         var openMenuItem = new MenuItem { Header = Resource.Open, Tag = STATIC_TAG };
         openMenuItem.Click += (_, _) =>
         {
@@ -103,6 +132,33 @@ public class TrayHelper : IDisposable
             await App.Current.ShutdownAsync();
         };
         _contextMenu.Items.Add(closeMenuItem);
+    }
+
+    private void BuildModeItems(MenuItem parent)
+    {
+        parent.Items.Clear();
+        var controller = IoCContainer.Resolve<PowerProfileController>();
+        var activeId = controller.ActiveProfile?.Id;
+
+        foreach (var profile in controller.Profiles)
+        {
+            var item = new MenuItem
+            {
+                SymbolIcon = ProfileVisuals.Icon(profile.Kind),
+                Header = profile.Id == activeId ? $"{profile.Name}  ✓" : profile.Name,
+                FontWeight = profile.Id == activeId ? System.Windows.FontWeights.SemiBold : System.Windows.FontWeights.Normal
+            };
+            item.Click += async (_, _) =>
+            {
+                _contextMenu.IsOpen = false;
+                try
+                {
+                    await Task.Run(() => controller.ApplyAsync(profile));
+                }
+                catch {  /* Ignored. */ }
+            };
+            parent.Items.Add(item);
+        }
     }
 
     private void SetAutomationItems(List<AutomationPipeline> pipelines)

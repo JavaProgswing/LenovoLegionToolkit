@@ -12,6 +12,12 @@ public class Flags
 {
     public bool IsTraceEnabled { get; }
     public bool Minimized { get; }
+
+    /// <summary>Set when a crashed instance relaunched itself: wait for the old instance to exit.</summary>
+    public bool Restarted { get; }
+
+    /// <summary>Diagnostics: render every page off-screen into this folder, then exit.</summary>
+    public string? UiSnapshotDir { get; }
     public bool SkipCompatibilityCheck { get; }
     public bool DisableTrayTooltip { get; }
     public bool AllowAllPowerModesOnBattery { get; }
@@ -33,6 +39,8 @@ public class Flags
 
         IsTraceEnabled = BoolValue(args, "--trace");
         Minimized = BoolValue(args, "--minimized");
+        Restarted = BoolValue(args, "--restarted");
+        UiSnapshotDir = StringValue(args, "--ui-snapshot");
         SkipCompatibilityCheck = BoolValue(args, "--skip-compat-check");
         DisableTrayTooltip = BoolValue(args, "--disable-tray-tooltip");
         AllowAllPowerModesOnBattery = BoolValue(args, "--allow-all-power-modes-on-battery");
@@ -73,6 +81,7 @@ public class Flags
     public override string ToString() =>
         $"{nameof(IsTraceEnabled)}: {IsTraceEnabled}," +
         $" {nameof(Minimized)}: {Minimized}," +
+        $" {nameof(Restarted)}: {Restarted}," +
         $" {nameof(SkipCompatibilityCheck)}: {SkipCompatibilityCheck}," +
         $" {nameof(DisableTrayTooltip)}: {DisableTrayTooltip}," +
         $" {nameof(AllowAllPowerModesOnBattery)}: {AllowAllPowerModesOnBattery}," +

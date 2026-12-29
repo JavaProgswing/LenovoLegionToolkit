@@ -20,6 +20,7 @@
                 <ResourceDictionary Source="pack://application:,,,/Styles/DynamicScrollBar.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Styles/InfoBar.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/Styles/NavigationStore.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Styles/Page.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

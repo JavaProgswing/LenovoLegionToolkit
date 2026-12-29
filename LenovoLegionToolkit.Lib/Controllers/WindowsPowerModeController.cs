@@ -38,6 +38,23 @@ public partial class WindowsPowerModeController(ApplicationSettings settings, IM
             Log.Instance.Trace($"Activating... [powerModeState={powerModeState}]");
 
         var powerMode = settings.Store.PowerModes.GetValueOrDefault(powerModeState, WindowsPowerMode.Balanced);
+        await ActivateOverlayAsync(powerMode).ConfigureAwait(false);
+
+        if (Log.Instance.IsTraceEnabled)
+            Log.Instance.Trace($"Power mode {powerMode} activated... [powerModeState={powerModeState}]");
+    }
+
+    /// <summary>Set the Windows power-mode overlay directly (used by power profiles), regardless of mapping mode.</summary>
+    public Task SetWindowsPowerModeAsync(WindowsPowerMode powerMode)
+    {
+        if (Log.Instance.IsTraceEnabled)
+            Log.Instance.Trace($"Activating Windows power mode {powerMode} directly...");
+
+        return ActivateOverlayAsync(powerMode);
+    }
+
+    private async Task ActivateOverlayAsync(WindowsPowerMode powerMode)
+    {
         var powerModeGuid = GuidForWindowsPowerMode(powerMode);
 
         if (Power.IsBatterySaverEnabled())
@@ -72,9 +89,6 @@ public partial class WindowsPowerModeController(ApplicationSettings settings, IM
 
             return Task.CompletedTask;
         }).ConfigureAwait(false);
-
-        if (Log.Instance.IsTraceEnabled)
-            Log.Instance.Trace($"Power mode {powerMode} activated... [powerModeState={powerModeState}, powerModeGuid={powerModeGuid}]");
     }
 
     private static void UpdateRegistry(Guid guid)

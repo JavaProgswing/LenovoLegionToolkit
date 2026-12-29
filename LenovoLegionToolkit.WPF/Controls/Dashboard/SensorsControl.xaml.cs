@@ -1,14 +1,11 @@
 ﻿using System;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Humanizer;
 using LenovoLegionToolkit.Lib;
-using LenovoLegionToolkit.Lib.Controllers.Sensors;
+using LenovoLegionToolkit.Lib.Controllers.Telemetry;
 using LenovoLegionToolkit.Lib.Settings;
-using LenovoLegionToolkit.Lib.Utils;
 using LenovoLegionToolkit.WPF.Resources;
 using LenovoLegionToolkit.WPF.Settings;
 using Wpf.Ui.Common;
@@ -18,12 +15,11 @@ namespace LenovoLegionToolkit.WPF.Controls.Dashboard;
 
 public partial class SensorsControl
 {
-    private readonly ISensorsController _controller = IoCContainer.Resolve<ISensorsController>();
+    private readonly TelemetryService _telemetry = IoCContainer.Resolve<TelemetryService>();
     private readonly ApplicationSettings _applicationSettings = IoCContainer.Resolve<ApplicationSettings>();
     private readonly DashboardSettings _dashboardSettings = IoCContainer.Resolve<DashboardSettings>();
 
-    private CancellationTokenSource? _cts;
-    private Task? _refreshTask;
+    private IDisposable? _subscription;
 
     public SensorsControl()
     {
@@ -50,76 +46,61 @@ public partial class SensorsControl
                 _dashboardSettings.Store.SensorsRefreshIntervalSeconds = interval;
                 _dashboardSettings.SynchronizeStore();
                 InitializeContextMenu();
+                if (IsVisible)
+                    Subscribe();
             };
             ContextMenu.Items.Add(item);
         }
     }
 
-    private async void SensorsControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void SensorsControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsVisible)
         {
-            Refresh();
+            Subscribe();
             return;
         }
 
-        if (_cts is not null)
-            await _cts.CancelAsync();
-
-        _cts = null;
-
-        if (_refreshTask is not null)
-            await _refreshTask;
-
-        _refreshTask = null;
+        _telemetry.Updated -= Telemetry_Updated;
+        _subscription?.Dispose();
+        _subscription = null;
 
         UpdateValues(SensorsData.Empty);
     }
 
-    private void Refresh()
+    /// <summary>Uses the shared telemetry sampler, so the dashboard and the overlay never poll the EC twice.</summary>
+    private void Subscribe()
     {
-        _cts?.Cancel();
-        _cts = new CancellationTokenSource();
+        _telemetry.Updated -= Telemetry_Updated;
+        _subscription?.Dispose();
 
-        var token = _cts.Token;
+        _telemetry.Updated += Telemetry_Updated;
+        _subscription = _telemetry.Subscribe(TimeSpan.FromSeconds(Math.Max(1, _dashboardSettings.Store.SensorsRefreshIntervalSeconds)), TelemetrySources.Sensors);
 
-        _refreshTask = Task.Run(async () =>
+        if (_telemetry.Latest.Sensors is { } latest)
+            UpdateValues(latest);
+    }
+
+    private void Telemetry_Updated(object? sender, TelemetrySnapshot snapshot)
+    {
+        if (!snapshot.SensorsSupported)
         {
-            if (Log.Instance.IsTraceEnabled)
-                Log.Instance.Trace($"Sensors refresh started...");
+            Dispatcher.BeginInvoke(() => Visibility = Visibility.Collapsed);
+            return;
+        }
 
-            if (!await _controller.IsSupportedAsync())
-            {
-                if (Log.Instance.IsTraceEnabled)
-                    Log.Instance.Trace($"Sensors not supported.");
-
-                Dispatcher.Invoke(() => Visibility = Visibility.Collapsed);
-                return;
-            }
-
-            await _controller.PrepareAsync();
-
-            while (!token.IsCancellationRequested)
+        if (snapshot.Sensors is { } data)
+            Dispatcher.BeginInvoke(() =>
             {
                 try
                 {
-                    var data = await _controller.GetDataAsync();
-                    Dispatcher.Invoke(() => UpdateValues(data));
-                    await Task.Delay(TimeSpan.FromSeconds(_dashboardSettings.Store.SensorsRefreshIntervalSeconds), token);
+                    UpdateValues(data);
                 }
-                catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
-                    if (Log.Instance.IsTraceEnabled)
-                        Log.Instance.Trace($"Sensors refresh failed.", ex);
-
-                    Dispatcher.Invoke(() => UpdateValues(SensorsData.Empty));
+                    LenovoLegionToolkit.Lib.Utils.Log.Instance.Trace($"Sensors update failed.", ex);
                 }
-            }
-
-            if (Log.Instance.IsTraceEnabled)
-                Log.Instance.Trace($"Sensors refresh stopped.");
-        }, token);
+            });
     }
 
     private void UpdateValues(SensorsData data)

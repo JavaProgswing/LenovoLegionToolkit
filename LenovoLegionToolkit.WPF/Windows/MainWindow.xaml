@@ -96,6 +96,16 @@
                         PageTag="dashboard"
                         PageType="{x:Type pages:DashboardPage}" />
                     <custom:NavigationItem
+                        Content="Modes"
+                        Icon="TopSpeed24"
+                        PageTag="modes"
+                        PageType="{x:Type pages:PowerProfilesPage}" />
+                    <custom:NavigationItem
+                        Content="Stats &amp; Overlay"
+                        Icon="DataUsage24"
+                        PageTag="monitor"
+                        PageType="{x:Type pages:MonitorPage}" />
+                    <custom:NavigationItem
                         x:Name="_keyboardItem"
                         Content="{x:Static resources:Resource.MainWindow_NavigationItem_Keyboard}"
                         Icon="Keyboard24"

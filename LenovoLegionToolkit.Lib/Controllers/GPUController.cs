@@ -145,6 +145,11 @@ public class GPUController
 
             foreach (var process in _processes)
             {
+                // LLT itself holds an NVAPI context (sensors, overclock) and shows up in the dGPU process
+                // list; killing it made the app vanish. Never kill ourselves.
+                if (process.Id == Environment.ProcessId)
+                    continue;
+
                 try
                 {
                     process.Kill(true);

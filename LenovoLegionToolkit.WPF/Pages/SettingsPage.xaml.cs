@@ -20,6 +20,7 @@ using LenovoLegionToolkit.WPF.Extensions;
 using LenovoLegionToolkit.WPF.Resources;
 using LenovoLegionToolkit.WPF.Utils;
 using LenovoLegionToolkit.WPF.Windows;
+using LenovoLegionToolkit.WPF.Windows.Dashboard;
 using LenovoLegionToolkit.WPF.Windows.Settings;
 
 namespace LenovoLegionToolkit.WPF.Pages;
@@ -54,7 +55,10 @@ public partial class SettingsPage
     private async void SettingsPage_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (IsVisible)
+        {
+            UpdateDiagnostics();
             await RefreshAsync();
+        }
     }
 
     private void ThemeManager_ThemeApplied(object? sender, EventArgs e)
@@ -67,7 +71,7 @@ public partial class SettingsPage
     {
         _isRefreshing = true;
 
-        var loadingTask = Task.Delay(TimeSpan.FromMilliseconds(500));
+        var loadingTask = Task.CompletedTask;
 
         var languages = LocalizationHelper.Languages.OrderBy(LocalizationHelper.LanguageDisplayName, StringComparer.InvariantCultureIgnoreCase).ToArray();
         var language = await LocalizationHelper.GetLanguageAsync();
@@ -107,6 +111,8 @@ public partial class SettingsPage
         var fnKeysStatus = await _fnKeysDisabler.GetStatusAsync();
         _fnKeysCard.Visibility = fnKeysStatus != SoftwareStatus.NotFound ? Visibility.Visible : Visibility.Collapsed;
         _fnKeysToggle.IsChecked = fnKeysStatus == SoftwareStatus.Disabled;
+
+        _lenovoSoftwareTitle.Visibility = new[] { _vantageCard, _legionZoneCard, _fnKeysCard }.Any(c => c.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
 
         _smartFnLockComboBox.SetItems([ModifierKey.None, ModifierKey.Alt, ModifierKey.Alt | ModifierKey.Ctrl | ModifierKey.Shift],
             _settings.Store.SmartFnLockFlags,
@@ -305,6 +311,33 @@ public partial class SettingsPage
 
         var window = new SelectSmartKeyPipelinesWindow(isDoublePress: true) { Owner = Window.GetWindow(this) };
         window.ShowDialog();
+    }
+
+    private void KeybindsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new KeybindSettingsWindow { Owner = Window.GetWindow(this) };
+        window.ShowDialog();
+    }
+
+    private void UpdateDiagnostics()
+    {
+        var prev = App.PreviousExit;
+        _diagnosticsHeader.Subtitle = prev.Describe();
+        _diagnosticsHeader.Warning = prev.WasUnexpected ? "The previous run did not close normally." : string.Empty;
+    }
+
+    private async void RestartAppButton_Click(object sender, RoutedEventArgs e) => await App.Current.RestartAppAsync();
+
+    private void OpenLogsButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.GetDirectoryName(LenovoLegionToolkit.Lib.Utils.Log.Instance.LifecyclePath)!) { UseShellExecute = true });
+        }
+        catch
+        {
+            // Ignored.
+        }
     }
 
     private void MinimizeToTrayToggle_Click(object sender, RoutedEventArgs e)

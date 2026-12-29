@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib.Controllers;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
 using LenovoLegionToolkit.Lib.Listeners;
+using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.System.Management;
 using LenovoLegionToolkit.Lib.Utils;
@@ -20,7 +21,8 @@ public class PowerModeFeature(
     WindowsPowerModeController windowsPowerModeController,
     WindowsPowerPlanController windowsPowerPlanController,
     ThermalModeListener thermalModeListener,
-    PowerModeListener powerModeListener)
+    PowerModeListener powerModeListener,
+    PowerProfileSettings powerProfileSettings)
     : AbstractWmiFeature<PowerModeState>(WMI.LenovoGameZoneData.GetSmartFanModeAsync, WMI.LenovoGameZoneData.SetSmartFanModeAsync, WMI.LenovoGameZoneData.IsSupportSmartFanAsync, 1)
 {
     public bool AllowAllPowerModesOnBattery { get; set; }
@@ -39,7 +41,12 @@ public class PowerModeFeature(
         if (!allStates.Contains(state))
             throw new InvalidOperationException($"Unsupported power mode {state}");
 
-        if (state is PowerModeState.Performance or PowerModeState.GodMode
+        // Custom (GodMode) is allowed on battery when the user opted in: BatteryTdpGuard caps its power
+        // limits in the apply path, so it can only be used as a lower-TDP mode there.
+        var blockedOnBattery = state is PowerModeState.Performance
+                               || (state is PowerModeState.GodMode && !powerProfileSettings.Store.AllowCustomOnBattery);
+
+        if (blockedOnBattery
             && !AllowAllPowerModesOnBattery
             && await Power.IsPowerAdapterConnectedAsync().ConfigureAwait(false) is PowerAdapterStatus.Disconnected)
             throw new PowerModeUnavailableWithoutACException(state);

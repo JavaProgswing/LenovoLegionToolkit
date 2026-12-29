@@ -11,11 +11,16 @@ public class RGBKeyboardSettings() : AbstractSettings<RGBKeyboardSettings.RGBKey
 
     protected override RGBKeyboardSettingsStore Default => new()
     {
-        State = new(RGBKeyboardBacklightPreset.Off, new Dictionary<RGBKeyboardBacklightPreset, RGBKeyboardBacklightBacklightPresetDescription> {
-            { RGBKeyboardBacklightPreset.One, new(RGBKeyboardBacklightEffect.Static, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.Low, RGBColor.Green, RGBColor.Teal, RGBColor.Purple, RGBColor.Pink) },
-            { RGBKeyboardBacklightPreset.Two, new(RGBKeyboardBacklightEffect.Static, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.Low, RGBColor.Red, RGBColor.Red, RGBColor.Red, RGBColor.Red) },
-            { RGBKeyboardBacklightPreset.Three, new(RGBKeyboardBacklightEffect.Breath, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.Low,  RGBColor.White,RGBColor.White,RGBColor.White,RGBColor.White) },
-            { RGBKeyboardBacklightPreset.Four, new(RGBKeyboardBacklightEffect.Smooth, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.Low, RGBColor.White,RGBColor.White,RGBColor.White,RGBColor.White) },
+        // Curated out-of-the-box themes: 3 static + 1 breathing, full brightness, preset One active.
+        State = new(RGBKeyboardBacklightPreset.One, new Dictionary<RGBKeyboardBacklightPreset, RGBKeyboardBacklightBacklightPresetDescription> {
+            // Aurora - cool flowing gradient across the four zones.
+            { RGBKeyboardBacklightPreset.One, new(RGBKeyboardBacklightEffect.Static, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.High, RGBColor.Blue, RGBColor.Teal, RGBColor.Purple, RGBColor.Pink) },
+            // Sunset - warm gradient.
+            { RGBKeyboardBacklightPreset.Two, new(RGBKeyboardBacklightEffect.Static, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.High, RGBColor.Red, RGBColor.Orange, RGBColor.Amber, RGBColor.Yellow) },
+            // Ice - clean solid cyan.
+            { RGBKeyboardBacklightPreset.Three, new(RGBKeyboardBacklightEffect.Static, RGBKeyboardBacklightSpeed.Slowest, RGBKeyboardBacklightBrightness.High, RGBColor.Cyan, RGBColor.Cyan, RGBColor.Cyan, RGBColor.Cyan) },
+            // Breathing cyan - calm pulse.
+            { RGBKeyboardBacklightPreset.Four, new(RGBKeyboardBacklightEffect.Breath, RGBKeyboardBacklightSpeed.Slow, RGBKeyboardBacklightBrightness.High, RGBColor.Cyan, RGBColor.Cyan, RGBColor.Cyan, RGBColor.Cyan) },
         }),
     };
 }

@@ -264,6 +264,9 @@ public abstract class AbstractSoftwareDisabler
         foreach (var process in Process.GetProcesses())
             foreach (var processName in ProcessNames)
             {
+                if (process.Id == Environment.ProcessId)
+                    continue;
+
                 try
                 {
                     if (process.ProcessName.StartsWith(processName, StringComparison.InvariantCultureIgnoreCase))

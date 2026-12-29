@@ -10,5 +10,6 @@ public class IoCModule : Module
     {
         builder.Register<MacroSettings>();
         builder.Register<MacroController>();
+        builder.Register<KeybindController>();
     }
 }

@@ -12,7 +12,8 @@ public static class Power
         if (!PInvoke.GetSystemPowerStatus(out var sps))
             return PowerAdapterStatus.Connected;
 
-        var adapterConnected = sps.ACLineStatus == 1;
+        // 0 = offline, 1 = online, 255 = unknown (seen briefly at boot). Only a definite "offline" is battery.
+        var adapterConnected = sps.ACLineStatus != 0;
         var acFitForOc = await IsAcFitForOc().ConfigureAwait(false) ?? true;
         var chargingNormally = await IsChargingNormally().ConfigureAwait(false) ?? true;
 

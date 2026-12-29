@@ -49,6 +49,7 @@ public partial class EditDashboardWindow
         _groupsStackPanel.Children.Clear();
 
         _sensorsSwitch.IsChecked = _dashboardSettings.Store.ShowSensors;
+        _profileBarSwitch.IsChecked = _dashboardSettings.Store.ShowProfileBar;
 
         foreach (var group in groups)
             _groupsStackPanel.Children.Add(CreateGroupControl(group));
@@ -79,6 +80,7 @@ public partial class EditDashboardWindow
     private void DefaultButton_Click(object sender, RoutedEventArgs e)
     {
         _dashboardSettings.Store.ShowSensors = true;
+        _dashboardSettings.Store.ShowProfileBar = true;
         _dashboardSettings.Store.Groups = null;
         _dashboardSettings.SynchronizeStore();
 
@@ -90,6 +92,7 @@ public partial class EditDashboardWindow
     private void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
         _dashboardSettings.Store.ShowSensors = _sensorsSwitch.IsChecked ?? true;
+        _dashboardSettings.Store.ShowProfileBar = _profileBarSwitch.IsChecked ?? true;
         _dashboardSettings.Store.Groups = _groupsStackPanel.Children
             .OfType<EditDashboardGroupControl>()
             .Select(c => c.GetDashboardGroup())
