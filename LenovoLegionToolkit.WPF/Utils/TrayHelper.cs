@@ -9,6 +9,7 @@ using LenovoLegionToolkit.Lib.Automation.Pipeline;
 using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.WPF.Assets;
 using LenovoLegionToolkit.WPF.Resources;
+using LenovoLegionToolkit.WPF.Windows;
 using LenovoLegionToolkit.WPF.Windows.Utils;
 using Wpf.Ui.Common;
 using Wpf.Ui.Controls;
@@ -102,11 +103,19 @@ public class TrayHelper : IDisposable
 
         _contextMenu.Opened += (_, _) =>
         {
-            overlayMenuItem.Header = App.IsStatsOverlayVisible ? "Hide stats overlay" : "Show stats overlay";
+            overlayMenuItem.Header = App.IsStatsOverlayVisible ? "Hide overlay" : "Show overlay";
             BuildModeItems(modesMenuItem);
         };
 
         _contextMenu.Items.Add(new Separator { Tag = STATIC_TAG });
+
+        var restartMenuItem = new MenuItem { SymbolIcon = SymbolRegular.ArrowSync24, Header = "Restart Legion Toolkit", Tag = STATIC_TAG };
+        restartMenuItem.Click += async (_, _) =>
+        {
+            _contextMenu.IsOpen = false;
+            await App.Current.RestartAppAsync();
+        };
+        _contextMenu.Items.Add(restartMenuItem);
 
         var openMenuItem = new MenuItem { Header = Resource.Open, Tag = STATIC_TAG };
         openMenuItem.Click += (_, _) =>

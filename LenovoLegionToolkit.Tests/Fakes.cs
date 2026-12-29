@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Controllers;
 using LenovoLegionToolkit.Lib.Controllers.AutoOverclock;
-using LenovoLegionToolkit.Lib.Controllers.Cooling;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
 using LenovoLegionToolkit.Lib.Controllers.Sensors;
 
@@ -95,26 +94,6 @@ internal sealed class FakeGodModeController : IGodModeController
     public Task<FanTable> GetMinimumFanTableAsync() => Task.FromResult(new FanTable([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]));
     public Task<Dictionary<PowerModeState, GodModeDefaults>> GetDefaultsInOtherPowerModesAsync() => Task.FromResult(new Dictionary<PowerModeState, GodModeDefaults>());
     public Task RestoreDefaultsInOtherPowerModeAsync(PowerModeState state) => Task.CompletedTask;
-}
-
-internal sealed class FakeCharacterizationLoad(bool available = true) : ICharacterizationLoad
-{
-    public bool IsAvailable { get; } = available;
-    public int? LastScore { get; set; }
-    public int StartCount { get; private set; }
-    public int StopCount { get; private set; }
-
-    public Task StartAsync(CharacterizationLoadTarget target, CancellationToken token)
-    {
-        StartCount++;
-        return Task.CompletedTask;
-    }
-
-    public Task StopAsync()
-    {
-        StopCount++;
-        return Task.CompletedTask;
-    }
 }
 
 /// <summary>Records applied offsets; reports stability via a predicate.</summary>

@@ -10,8 +10,8 @@
 		<Authors>Bartosz Cichecki;Yashasvi Allenkujur</Authors>
 		<Company>LenovoLegionToolkit Contributors</Company>
 		<Description>Open-source toolkit for Lenovo Legion and LOQ laptops</Description>
-		<FileVersion>2.31.0</FileVersion>
-		<Version>2.31.0</Version>
+		<FileVersion>2.33.0</FileVersion>
+		<Version>2.33.0</Version>
 		<Nullable>enable</Nullable>
 		<UseWPF>true</UseWPF>
 		<UseWindowsForms>true</UseWindowsForms>
@@ -37,6 +37,11 @@
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
 	  <DebugType>embedded</DebugType>
 	</PropertyGroup>
+	<ItemGroup>
+		<!-- WPF's legacy WISP pen/touch stack (Penimc) crashes on tablet/pen device arrival on some systems,
+		     which closed the app. LLT needs no pen input; touch still arrives as mouse input. -->
+		<RuntimeHostConfigurationOption Include="Switch.System.Windows.Input.Stylus.DisableStylusAndTouchSupport" Value="true" />
+	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="Autofac" Version="8.2.0" />
 		<PackageReference Include="Humanizer" Version="2.14.1" />

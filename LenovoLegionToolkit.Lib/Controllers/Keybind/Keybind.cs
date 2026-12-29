@@ -13,6 +13,10 @@ public enum KeybindModifiers
     Win = 8
 }
 
+/// <summary>
+/// Stored by name, so members are never removed: an unknown name would make the whole settings file unreadable.
+/// Actions from the old adaptive Cool Mode live on through <see cref="KeybindActions.Current"/>.
+/// </summary>
 public enum KeybindAction
 {
     None,
@@ -36,7 +40,61 @@ public enum KeybindAction
     SetProfileQuiet,
     SetProfileCool,
     SetProfileBatterySaver,
-    SetProfileCustom
+    SetProfileCustom,
+    PeekOverlay
+}
+
+public static class KeybindActions
+{
+    /// <summary>What an action does today. Bindings made for the old Cool Mode variants pick the matching profile.</summary>
+    public static KeybindAction Current(KeybindAction action) => action switch
+    {
+        KeybindAction.SetCoolBalanced or KeybindAction.SetCoolCpu or KeybindAction.SetCoolGpu => KeybindAction.SetProfileCool,
+        KeybindAction.SetPerformanceBalanced or KeybindAction.SetPerformanceCpu or KeybindAction.SetPerformanceGpu => KeybindAction.SetProfilePerformance,
+        _ => action
+    };
+
+    public static string DisplayName(KeybindAction action) => Current(action) switch
+    {
+        KeybindAction.CycleProfile => "Next mode",
+        KeybindAction.SetProfilePerformance => "Mode: Performance",
+        KeybindAction.SetProfileBalanced => "Mode: Balanced",
+        KeybindAction.SetProfileQuiet => "Mode: Quiet",
+        KeybindAction.SetProfileCool => "Mode: Cool",
+        KeybindAction.SetProfileBatterySaver => "Mode: Battery saver",
+        KeybindAction.SetProfileCustom => "Mode: Custom",
+        KeybindAction.ToggleCoolMode => "Cool on / off",
+        KeybindAction.ToggleOverlay => "Show / hide overlay",
+        KeybindAction.PeekOverlay => "Peek at overlay",
+        KeybindAction.NextGodModePreset => "Next Custom preset",
+        KeybindAction.CyclePowerMode => "Lenovo power mode: next",
+        KeybindAction.SetQuiet => "Lenovo power mode: Quiet",
+        KeybindAction.SetBalance => "Lenovo power mode: Balance",
+        KeybindAction.SetPerformance => "Lenovo power mode: Performance",
+        KeybindAction.SetGodMode => "Lenovo power mode: Custom",
+        _ => action.ToString()
+    };
+
+    /// <summary>Actions offered in the UI, most useful first.</summary>
+    public static readonly KeybindAction[] Selectable =
+    [
+        KeybindAction.CycleProfile,
+        KeybindAction.SetProfilePerformance,
+        KeybindAction.SetProfileBalanced,
+        KeybindAction.SetProfileQuiet,
+        KeybindAction.SetProfileCool,
+        KeybindAction.SetProfileBatterySaver,
+        KeybindAction.SetProfileCustom,
+        KeybindAction.ToggleCoolMode,
+        KeybindAction.ToggleOverlay,
+        KeybindAction.PeekOverlay,
+        KeybindAction.NextGodModePreset,
+        KeybindAction.CyclePowerMode,
+        KeybindAction.SetQuiet,
+        KeybindAction.SetBalance,
+        KeybindAction.SetPerformance,
+        KeybindAction.SetGodMode
+    ];
 }
 
 public readonly record struct Keybind(uint VirtualKey, KeybindModifiers Modifiers);

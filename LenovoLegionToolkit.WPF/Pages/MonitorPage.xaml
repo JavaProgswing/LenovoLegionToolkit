@@ -12,208 +12,264 @@
 
     <StackPanel Margin="0,0,16,12">
 
-        <TextBlock
-            Margin="0,16,0,4"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="Stats &amp; Overlay" />
-        <TextBlock
-            Margin="0,0,0,16"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="Every live stat in one place, grouped by where it comes from. Pick any of them for the on-screen overlay."
-            TextWrapping="Wrap" />
+        <TextBlock Style="{StaticResource PageTitle}" Text="Stats &amp; Overlay" />
 
-        <!--  Live stat cards (built in code)  -->
-        <UniformGrid x:Name="_cards" Columns="3" />
+        <!--  Live values (built in code)  -->
+        <UniformGrid
+            x:Name="_cards"
+            Margin="-4,0,-4,0"
+            Columns="4" />
 
-        <!--  Overlay  -->
-        <TextBlock
-            Margin="0,24,0,8"
-            FontSize="16"
-            FontWeight="SemiBold"
-            Text="Overlay" />
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Overlay" />
 
-        <custom:CardControl Margin="0,0,0,8">
+        <custom:CardControl Margin="0,0,0,8" Icon="DataUsage24">
             <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Show overlay" Subtitle="Click-through, never takes focus, and reads from the same shared sampler as the app - no extra hardware polling." />
+                <controls:CardHeaderControl Title="Show overlay" Subtitle="Stays on top of games and apps. Clicks go through it." />
             </custom:CardControl.Header>
-            <wpfui:ToggleSwitch x:Name="_overlayToggle" Click="OverlayToggle_Click" />
+            <wpfui:ToggleSwitch
+                x:Name="_overlayToggle"
+                AutomationProperties.Name="Show overlay"
+                Click="OverlayToggle_Click" />
         </custom:CardControl>
 
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Show on startup" Subtitle="Open the overlay automatically when Legion Toolkit starts." />
-            </custom:CardControl.Header>
-            <wpfui:ToggleSwitch x:Name="_startupToggle" Click="Setting_Changed" />
-        </custom:CardControl>
-
+        <!--  Preview on a neutral backdrop  -->
         <Border
             Margin="0,0,0,8"
-            Padding="16,12"
-            Background="{DynamicResource ControlFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontWeight="Medium" Text="Position" />
-                    <TextBlock
-                        Margin="0,2,16,0"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        FontSize="12"
-                        Text="Snap to a screen edge, or unlock to drag it anywhere (the dragged spot is remembered)."
-                        TextWrapping="Wrap" />
-                    <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                        <CheckBox
-                            x:Name="_unlockCheck"
-                            Click="Setting_Changed"
-                            Content="Unlocked (drag to move)" />
-                        <wpfui:Button
-                            Margin="12,0,0,0"
-                            Click="ResetPosition_Click"
-                            Content="Reset position" />
-                    </StackPanel>
-                </StackPanel>
+            MinHeight="110"
+            Padding="16"
+            Style="{StaticResource Panel}">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#FF3E5C76" />
+                    <GradientStop Offset="0.55" Color="#FF6B7F6A" />
+                    <GradientStop Offset="1" Color="#FFB08968" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Viewbox
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Stretch="Uniform"
+                StretchDirection="DownOnly">
+                <controls:StatsOverlayView x:Name="_preview" AutomationProperties.Name="Overlay preview" />
+            </Viewbox>
+        </Border>
+
+        <!--  Values  -->
+        <TextBlock Style="{StaticResource SectionTitle}" Text="What it shows" />
+        <Border Style="{StaticResource Panel}">
+            <StackPanel>
+                <WrapPanel Margin="0,0,0,8">
+                    <wpfui:Button
+                        MinWidth="90"
+                        Margin="0,0,8,8"
+                        Click="PresetMinimal_Click"
+                        Content="Minimal" />
+                    <wpfui:Button
+                        MinWidth="90"
+                        Margin="0,0,8,8"
+                        Click="PresetGaming_Click"
+                        Content="Gaming" />
+                    <wpfui:Button
+                        MinWidth="90"
+                        Margin="0,0,8,8"
+                        Click="PresetBattery_Click"
+                        Content="Battery" />
+                </WrapPanel>
+                <StackPanel x:Name="_metricGroups" />
+            </StackPanel>
+        </Border>
+
+        <!--  Look  -->
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Look" />
+
+        <custom:CardControl Margin="0,0,0,8" Icon="Location24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl x:Name="_positionHeader" Title="Position" />
+            </custom:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <ToggleButton
+                    x:Name="_unlockButton"
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Click="Setting_Changed"
+                    Content="Move by hand"
+                    Style="{StaticResource Chip}" />
                 <UniformGrid
                     x:Name="_positionGrid"
-                    Grid.Column="1"
-                    Width="210"
+                    Width="132"
                     Columns="3"
                     Rows="2" />
-            </Grid>
-        </Border>
-
-        <Border
-            Margin="0,0,0,8"
-            Padding="16,12"
-            Background="{DynamicResource ControlFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
-            <StackPanel>
-                <TextBlock FontWeight="Medium" Text="Look" />
-                <Grid Margin="0,10,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,12,0">
-                        <TextBlock FontSize="12" Text="Layout" />
-                        <ComboBox
-                            x:Name="_layoutCombo"
-                            Margin="0,4,0,0"
-                            DisplayMemberPath="Name"
-                            SelectionChanged="Setting_Changed" />
-                        <TextBlock
-                            Margin="0,10,0,0"
-                            FontSize="12"
-                            Text="Refresh" />
-                        <ComboBox
-                            x:Name="_refreshCombo"
-                            Margin="0,4,0,0"
-                            DisplayMemberPath="Name"
-                            SelectionChanged="Setting_Changed" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                        <TextBlock x:Name="_fontLabel" FontSize="12" />
-                        <Slider
-                            x:Name="_fontSlider"
-                            Margin="0,4,0,0"
-                            IsSnapToTickEnabled="True"
-                            Maximum="22"
-                            Minimum="9"
-                            TickFrequency="1"
-                            ValueChanged="Slider_Changed" />
-                        <TextBlock
-                            x:Name="_opacityLabel"
-                            Margin="0,10,0,0"
-                            FontSize="12" />
-                        <Slider
-                            x:Name="_opacitySlider"
-                            Margin="0,4,0,0"
-                            IsSnapToTickEnabled="True"
-                            Maximum="100"
-                            Minimum="0"
-                            TickFrequency="5"
-                            ValueChanged="Slider_Changed" />
-                    </StackPanel>
-                </Grid>
-                <WrapPanel Margin="0,12,0,0">
-                    <CheckBox
-                        x:Name="_labelsCheck"
-                        Margin="0,0,16,6"
-                        Click="Setting_Changed"
-                        Content="Labels" />
-                    <CheckBox
-                        x:Name="_colorCheck"
-                        Margin="0,0,16,6"
-                        Click="Setting_Changed"
-                        Content="Colour-coded values" />
-                    <CheckBox
-                        x:Name="_peaksCheck"
-                        Margin="0,0,16,6"
-                        Click="Setting_Changed"
-                        Content="Peak temperatures" />
-                    <CheckBox
-                        x:Name="_compactCheck"
-                        Margin="0,0,16,6"
-                        Click="Setting_Changed"
-                        Content="Compact (temps, load, draw)" />
-                    <CheckBox
-                        x:Name="_calibrationCheck"
-                        Margin="0,0,16,6"
-                        Click="Setting_Changed"
-                        Content="Calibration progress" />
-                </WrapPanel>
             </StackPanel>
-        </Border>
+        </custom:CardControl>
 
-        <Border
-            Margin="0,0,0,8"
-            Padding="16,12"
-            Background="{DynamicResource ControlFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock FontWeight="Medium" Text="Metrics" />
-                        <TextBlock
-                            Margin="0,2,0,0"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            FontSize="12"
-                            Text="Tick what to show and use the arrows to order it. Metrics are grouped CPU / GPU / Power / System in the overlay."
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <wpfui:Button
-                            Margin="0,0,6,0"
-                            Click="PresetMinimal_Click"
-                            Content="Minimal" />
-                        <wpfui:Button
-                            Margin="0,0,6,0"
-                            Click="PresetGaming_Click"
-                            Content="Gaming" />
-                        <wpfui:Button
-                            Margin="0,0,6,0"
-                            Click="PresetBattery_Click"
-                            Content="Battery" />
-                        <wpfui:Button Click="PresetAll_Click" Content="All" />
-                    </StackPanel>
-                </Grid>
-                <StackPanel x:Name="_metricsList" Margin="0,10,0,0" />
+        <custom:CardControl Margin="0,0,0,8" Icon="Grid24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Layout" />
+            </custom:CardControl.Header>
+            <ComboBox
+                x:Name="_layoutCombo"
+                MinWidth="200"
+                AutomationProperties.Name="Layout"
+                DisplayMemberPath="Name"
+                SelectionChanged="Setting_Changed" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="TextFontSize24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Text size" />
+            </custom:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <Slider
+                    x:Name="_fontSlider"
+                    Width="200"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Text size"
+                    IsSnapToTickEnabled="True"
+                    Maximum="22"
+                    Minimum="10"
+                    TickFrequency="1"
+                    ValueChanged="Slider_Changed" />
+                <TextBlock
+                    x:Name="_fontLabel"
+                    MinWidth="44"
+                    VerticalAlignment="Center"
+                    TextAlignment="Right" />
             </StackPanel>
-        </Border>
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="DarkTheme24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Background" />
+            </custom:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <Slider
+                    x:Name="_opacitySlider"
+                    Width="200"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Background"
+                    IsSnapToTickEnabled="True"
+                    Maximum="100"
+                    Minimum="0"
+                    TickFrequency="5"
+                    ValueChanged="Slider_Changed" />
+                <TextBlock
+                    x:Name="_opacityLabel"
+                    MinWidth="44"
+                    VerticalAlignment="Center"
+                    TextAlignment="Right" />
+            </StackPanel>
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="Options24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Details" />
+            </custom:CardControl.Header>
+            <WrapPanel Margin="0,8,-8,0">
+                <ToggleButton
+                    x:Name="_labelsChip"
+                    Click="Setting_Changed"
+                    Content="Labels"
+                    Style="{StaticResource Chip}" />
+                <ToggleButton
+                    x:Name="_colorChip"
+                    Click="Setting_Changed"
+                    Content="Warning colours"
+                    Style="{StaticResource Chip}" />
+                <ToggleButton
+                    x:Name="_peaksChip"
+                    Click="Setting_Changed"
+                    Content="Peak temperatures"
+                    Style="{StaticResource Chip}" />
+            </WrapPanel>
+        </custom:CardControl>
+
+        <!--  Behaviour  -->
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Behaviour" />
+
+        <custom:CardControl Margin="0,0,0,8" Icon="Eye24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl x:Name="_visibilityHeader" Title="Visibility" />
+            </custom:CardControl.Header>
+            <ComboBox
+                x:Name="_visibilityCombo"
+                MinWidth="200"
+                AutomationProperties.Name="Visibility"
+                DisplayMemberPath="Name"
+                SelectionChanged="Setting_Changed" />
+        </custom:CardControl>
+
+        <custom:CardControl
+            x:Name="_idleCard"
+            Margin="0,0,0,8"
+            Icon="WeatherMoon24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Dimmed strength" />
+            </custom:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <Slider
+                    x:Name="_idleSlider"
+                    Width="200"
+                    VerticalAlignment="Center"
+                    AutomationProperties.Name="Dimmed strength"
+                    IsSnapToTickEnabled="True"
+                    Maximum="90"
+                    Minimum="20"
+                    TickFrequency="5"
+                    ValueChanged="Slider_Changed" />
+                <TextBlock
+                    x:Name="_idleLabel"
+                    MinWidth="44"
+                    VerticalAlignment="Center"
+                    TextAlignment="Right" />
+            </StackPanel>
+        </custom:CardControl>
+
+        <custom:CardControl
+            x:Name="_alertCard"
+            Margin="0,0,0,8"
+            Icon="Temperature24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Too hot at" />
+            </custom:CardControl.Header>
+            <ComboBox
+                x:Name="_alertCombo"
+                MinWidth="200"
+                AutomationProperties.Name="Too hot at"
+                DisplayMemberPath="Name"
+                SelectionChanged="Setting_Changed" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="Cursor24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Fade away under the mouse" />
+            </custom:CardControl.Header>
+            <wpfui:ToggleSwitch
+                x:Name="_hoverToggle"
+                AutomationProperties.Name="Fade away under the mouse"
+                Click="Setting_Changed" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="ArrowClockwise24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Update every" />
+            </custom:CardControl.Header>
+            <ComboBox
+                x:Name="_refreshCombo"
+                MinWidth="200"
+                AutomationProperties.Name="Update every"
+                DisplayMemberPath="Name"
+                SelectionChanged="Setting_Changed" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8" Icon="Keyboard24">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="Keyboard shortcut" Subtitle="Show, hide or peek at the overlay from anywhere." />
+            </custom:CardControl.Header>
+            <wpfui:Button
+                MinWidth="120"
+                Click="Shortcuts_Click"
+                Content="Set up" />
+        </custom:CardControl>
 
     </StackPanel>
 </wpfui:UiPage>

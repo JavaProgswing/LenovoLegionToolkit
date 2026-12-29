@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using LenovoLegionToolkit.Lib.Controllers.Keybind;
 using LenovoLegionToolkit.Lib.Macro.Utils;
 using LenovoLegionToolkit.Lib.Settings;
@@ -17,7 +18,7 @@ namespace LenovoLegionToolkit.Lib.Macro;
 /// such as the Aula F75 - extended-flag keys are accepted via <see cref="KeyboardHookFlags"/>.
 ///
 /// The controller is feature-agnostic: it raises <see cref="ActionTriggered"/> and the app layer
-/// maps the action onto power-mode switching, cool mode, overlay toggling, etc. Matching itself is
+/// maps the action onto profile switching, overlay toggling, etc. Matching itself is
 /// the pure, unit-tested <see cref="KeybindMatcher"/>.
 /// </summary>
 public class KeybindController
@@ -31,12 +32,15 @@ public class KeybindController
     private readonly KeybindSettings _settings;
 
     private HHOOK _kbHook;
-    private KeybindModifiers _modifiers;
+    private uint _heldKey;
     private Dictionary<Keybind, KeybindAction> _bindings = new();
 
     public event EventHandler<ActionTriggeredEventArgs>? ActionTriggered;
 
     public bool IsEnabled => _settings.Store.IsEnabled;
+
+    /// <summary>True while the keyboard hook is installed; every key press on the system then waits for this process.</summary>
+    public bool IsRunning => _kbHook != default;
 
     public KeybindController(KeybindSettings settings)
     {
@@ -61,7 +65,7 @@ public class KeybindController
 
         PInvoke.UnhookWindowsHookEx(_kbHook);
         _kbHook = default;
-        _modifiers = KeybindModifiers.None;
+        _heldKey = 0;
     }
 
     public IReadOnlyList<KeybindBinding> GetBindings() => _settings.Store.Bindings;
@@ -87,6 +91,25 @@ public class KeybindController
             .ToDictionary(g => g.Key, g => g.Last().Action);
     }
 
+    /// <summary>
+    /// Asked from Windows for every press rather than tracked from events: the hook never sees the key-up of
+    /// Win+L or Ctrl+Alt+Del, and a "stuck" modifier made every binding stop matching.
+    /// </summary>
+    private static KeybindModifiers CurrentModifiers()
+    {
+        var result = KeybindModifiers.None;
+        if (IsDown(0x11)) result |= KeybindModifiers.Ctrl;
+        if (IsDown(0x12)) result |= KeybindModifiers.Alt;
+        if (IsDown(0x10)) result |= KeybindModifiers.Shift;
+        if (IsDown(0x5B) || IsDown(0x5C)) result |= KeybindModifiers.Win;
+        return result;
+
+        static bool IsDown(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
     private unsafe LRESULT LowLevelKeyboardProc(int nCode, WPARAM wParam, LPARAM lParam)
     {
         if (nCode != PInvoke.HC_ACTION || !IsEnabled)
@@ -96,24 +119,24 @@ public class KeybindController
         var flags = (uint)kbStruct.flags;
         var vk = kbStruct.vkCode;
 
-        // Keep modifier state current (handles left/right + extended variants).
-        var modifier = KeybindMatcher.ToModifier(vk);
-        if (modifier != KeybindModifiers.None)
-        {
-            if (KeyboardHookFlags.IsKeyUp(flags))
-                _modifiers &= ~modifier;
-            else
-                _modifiers |= modifier;
-
+        if (KeybindMatcher.IsModifier(vk))
             return PInvoke.CallNextHookEx(HHOOK.Null, nCode, wParam, lParam);
-        }
 
-        if (KeyboardHookFlags.IsActionableKeyDown(flags))
+        if (KeyboardHookFlags.IsKeyUp(flags))
         {
-            var action = KeybindMatcher.Match(_bindings, vk, _modifiers);
+            if (vk == _heldKey)
+                _heldKey = 0;
+        }
+        else if (KeyboardHookFlags.IsActionableKeyDown(flags))
+        {
+            var action = KeybindMatcher.Match(_bindings, vk, CurrentModifiers());
             if (action != KeybindAction.None)
             {
-                ActionTriggered?.Invoke(this, new ActionTriggeredEventArgs { Action = action });
+                // Holding the combo repeats the key: act once, but keep swallowing the repeats.
+                if (vk != _heldKey)
+                    ActionTriggered?.Invoke(this, new ActionTriggeredEventArgs { Action = action });
+
+                _heldKey = vk;
                 return new LRESULT(1); // swallow so the bound combo doesn't also reach the foreground app
             }
         }

@@ -10,13 +10,12 @@
     Scrollable="True">
 
     <wpfui:UiPage.Resources>
-        <Style x:Key="Tile" TargetType="Border">
+        <Style
+            x:Key="Tile"
+            BasedOn="{StaticResource Panel}"
+            TargetType="Border">
             <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="Padding" Value="14,10" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
         </Style>
         <Style x:Key="TileLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
@@ -31,20 +30,10 @@
             <Setter Property="Focusable" Value="True" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
-        <Style x:Key="Section" TargetType="TextBlock">
-            <Setter Property="Margin" Value="0,16,0,8" />
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
     </wpfui:UiPage.Resources>
 
     <StackPanel Margin="0,0,16,12">
-        <TextBlock
-            Margin="0,16,0,16"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="{x:Static resources:Resource.BatteryPage_Title}" />
+        <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static resources:Resource.BatteryPage_Title}" />
 
         <!--  Charge  -->
         <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
@@ -94,7 +83,7 @@
         </StackPanel>
 
         <!--  Power: what the battery is delivering vs what the chips are allowed to take  -->
-        <TextBlock Style="{StaticResource Section}" Text="Power draw &amp; TDP" />
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Power" />
         <Border Style="{StaticResource Tile}" Padding="16,14">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -133,9 +122,12 @@
                         <Canvas x:Name="_sparkCanvas" ClipToBounds="True">
                             <Polyline
                                 x:Name="_sparkLine"
-                                Stroke="{DynamicResource SystemAccentColorPrimaryBrush}"
                                 StrokeLineJoin="Round"
-                                StrokeThickness="2" />
+                                StrokeThickness="2">
+                                <Polyline.Stroke>
+                                    <SolidColorBrush Color="{DynamicResource SystemAccentColorSecondary}" />
+                                </Polyline.Stroke>
+                            </Polyline>
                         </Canvas>
                     </Border>
                     <Grid Margin="0,2,0,0">
@@ -158,19 +150,19 @@
         <UniformGrid x:Name="_limitsGrid" Columns="4">
             <Border Style="{StaticResource Tile}" ToolTip="Sustained CPU power limit (PL1) configured for the current mode.">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TileLabel}" Text="CPU sustained (PL1)" />
+                    <TextBlock Style="{StaticResource TileLabel}" Text="CPU limit" />
                     <TextBlock x:Name="_cpuPl1Text" Style="{StaticResource TileValue}" Text="—" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Tile}" ToolTip="Short-term CPU boost limit (PL2) configured for the current mode.">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TileLabel}" Text="CPU boost (PL2)" />
+                    <TextBlock Style="{StaticResource TileLabel}" Text="CPU boost limit" />
                     <TextBlock x:Name="_cpuPl2Text" Style="{StaticResource TileValue}" Text="—" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Tile}" ToolTip="GPU configurable TGP for the current mode.">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource TileLabel}" Text="GPU TGP (cTGP)" />
+                    <TextBlock Style="{StaticResource TileLabel}" Text="GPU limit" />
                     <TextBlock x:Name="_gpuTgpText" Style="{StaticResource TileValue}" Text="—" />
                 </StackPanel>
             </Border>
@@ -186,11 +178,11 @@
             Margin="2,0,0,0"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             FontSize="11"
-            Text="Battery power is the whole laptop (screen, CPU, GPU, everything). PL1 / PL2 / cTGP are the configured caps for the chips in the current mode, not live draw."
+            Text="Battery power covers the whole laptop. The limits are what the chips may use in the current mode, not what they use now."
             TextWrapping="Wrap" />
 
         <!--  Health  -->
-        <TextBlock Style="{StaticResource Section}" Text="Health" />
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Health" />
         <UniformGrid x:Name="_healthGrid" Columns="4">
             <Border Style="{StaticResource Tile}" ToolTip="{x:Static resources:Resource.BatteryPage_BatteryHealth_Message}">
                 <StackPanel>
@@ -267,7 +259,7 @@
         </UniformGrid>
 
         <!--  Session  -->
-        <TextBlock Style="{StaticResource Section}" Text="This session" />
+        <TextBlock Style="{StaticResource SectionTitle}" Text="This session" />
         <UniformGrid x:Name="_sessionGrid" Columns="4">
             <Border Style="{StaticResource Tile}" ToolTip="{x:Static resources:Resource.BatteryPage_CurrentCapacity_Message}">
                 <StackPanel>

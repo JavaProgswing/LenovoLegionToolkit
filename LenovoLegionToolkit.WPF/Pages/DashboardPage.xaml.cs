@@ -32,13 +32,12 @@ public partial class DashboardPage
     {
         _loader.IsLoading = true;
 
-        var initializedTasks = new List<Task> { Task.Delay(TimeSpan.FromSeconds(1)) };
+        var initializedTasks = new List<Task>();
 
         ScrollHost?.ScrollToTop();
 
         _sensors.Visibility = _dashboardSettings.Store.ShowSensors ? Visibility.Visible : Visibility.Collapsed;
         _profileBar.Visibility = _dashboardSettings.Store.ShowProfileBar ? Visibility.Visible : Visibility.Collapsed;
-        _coolMode.Visibility = _dashboardSettings.Store.ShowCoolModeCard ? Visibility.Visible : Visibility.Collapsed;
 
         _dashboardGroupControls.Clear();
         _content.ColumnDefinitions.Clear();

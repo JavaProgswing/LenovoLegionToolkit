@@ -13,100 +13,51 @@
 
     <StackPanel Margin="0,0,16,12">
 
-        <TextBlock
-            Margin="0,16,0,24"
-            AutomationProperties.Name="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Text}"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="{x:Static resources:Resource.SettingsPage_Title}" />
-
-        <custom:CardControl Margin="0,0,0,8" Icon="Keyboard24">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Custom Keybinds" Subtitle="Bind keys to power modes, cool mode and the overlay. Works on external keyboards." />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                MinWidth="120"
-                Click="KeybindsButton_Click"
-                Content="Configure" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,8" Icon="TopSpeed24">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Modes &amp; battery rules" Subtitle="Edit the six profiles, auto-switch on charger/battery, and the battery TDP cap for Custom mode." />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                MinWidth="120"
-                Click="ModesButton_Click"
-                Content="Open" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,8" Icon="DataUsage24">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Stats overlay" Subtitle="Pick metrics from every source, position (top/bottom left, middle, right), layout and refresh rate." />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                MinWidth="120"
-                Click="OverlayButton_Click"
-                Content="Open" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,24" Icon="Temperature24">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Cool Mode" Subtitle="Target temperature, anticipation, fan hysteresis, power floor and calibration. Runs in Custom mode; the Cool profile sets that up for you." />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                MinWidth="120"
-                Click="CoolModeButton_Click"
-                Content="Configure" />
-        </custom:CardControl>
+        <TextBlock Style="{StaticResource PageTitle}" Text="{x:Static resources:Resource.SettingsPage_Title}" />
 
         <custom:CardControl
             x:Name="_langCardControl"
             Margin="0,0,0,8"
-            Icon="LocalLanguage24">
+           >
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_Language_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_Language_Message}" />
             </custom:CardControl.Header>
             <ComboBox
                 x:Name="_langComboBox"
                 MinWidth="160"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_Language_Title}"
                 MaxDropDownHeight="Auto"
                 SelectionChanged="LangComboBox_SelectionChanged"
                 Visibility="Hidden" />
         </custom:CardControl>
 
-        <custom:CardControl Margin="0,0,0,8" Icon="Temperature24">
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_Temperature_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_Temperature_Message}" />
             </custom:CardControl.Header>
             <ComboBox
                 x:Name="_temperatureComboBox"
                 MinWidth="160"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_Temperature_Title}"
                 MaxDropDownHeight="Auto"
                 SelectionChanged="TemperatureComboBox_SelectionChanged"
                 Visibility="Hidden" />
         </custom:CardControl>
 
-        <custom:CardControl Margin="0,0,0,8" Icon="DarkTheme24">
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_Theme_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_Theme_Description}" />
             </custom:CardControl.Header>
             <ComboBox
                 x:Name="_themeComboBox"
                 MinWidth="160"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_Theme_Title}"
                 MaxDropDownHeight="Auto"
                 SelectionChanged="ThemeComboBox_SelectionChanged"
                 Visibility="Hidden" />
         </custom:CardControl>
 
-        <custom:CardControl Margin="0,0,0,24" Icon="Color24">
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_AccentColor_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_AccentColor_Description}" />
             </custom:CardControl.Header>
@@ -122,6 +73,8 @@
             </StackPanel>
         </custom:CardControl>
 
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Start and close" />
+
         <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_Autorun_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_Autorun_Message}" />
@@ -129,7 +82,6 @@
             <ComboBox
                 x:Name="_autorunComboBox"
                 MinWidth="160"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_Autorun_Title}"
                 MaxDropDownHeight="Auto"
                 SelectionChanged="AutorunComboBox_SelectionChanged"
@@ -142,58 +94,41 @@
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_minimizeToTrayToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_MinimizeToTray_Title}"
                 Click="MinimizeToTrayToggle_Click"
                 Visibility="Hidden" />
         </custom:CardControl>
 
-        <custom:CardControl Margin="0,0,0,24">
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_MinimizeOnClose_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_MinimizeOnClose_Message}" />
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_minimizeOnCloseToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_MinimizeOnClose_Title}"
                 Click="MinimizeOnCloseToggle_Click"
                 Visibility="Hidden" />
         </custom:CardControl>
 
-        <custom:CardControl x:Name="_vantageCard" Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_DisableVantage_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_DisableVantage_Message}" />
-            </custom:CardControl.Header>
-            <wpfui:ToggleSwitch
-                x:Name="_vantageToggle"
-                Margin="0,0,0,8"
-                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_DisableVantage_Title}"
-                Click="VantageToggle_Click"
-                Visibility="Hidden" />
-        </custom:CardControl>
+        <custom:CardAction
+            x:Name="_bootLogoCard"
+            Margin="0,0,0,8"
+            Click="BootLogo_Click">
+            <custom:CardAction.Content>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_BootLogo_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_BootLogo_Message}" />
+            </custom:CardAction.Content>
+        </custom:CardAction>
 
-        <custom:CardControl x:Name="_legionZoneCard" Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_DisableLegionZone_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_DisableLegionZone_Message}" />
-            </custom:CardControl.Header>
-            <wpfui:ToggleSwitch
-                x:Name="_legionZoneToggle"
-                Margin="0,0,0,8"
-                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_DisableLegionZone_Title}"
-                Click="LegionZoneToggle_Click"
-                Visibility="Hidden" />
-        </custom:CardControl>
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Keys and notifications" />
 
-        <custom:CardControl x:Name="_fnKeysCard" Margin="0,0,0,24">
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_DisableLenovoHotkeys_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_DisableLenovoHotkeys_Message}" />
+                <controls:CardHeaderControl Title="Keyboard shortcuts" Subtitle="Switch modes or show the overlay from any app. Works with external keyboards." />
             </custom:CardControl.Header>
-            <wpfui:ToggleSwitch
-                x:Name="_fnKeysToggle"
-                Margin="0,0,0,8"
-                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_DisableLenovoHotkeys_Title}"
-                Click="FnKeysToggle_Click"
-                Visibility="Hidden" />
+            <wpfui:Button
+                MinWidth="120"
+                Click="KeybindsButton_Click"
+                Content="Configure" />
         </custom:CardControl>
 
         <custom:CardControl Margin="0,0,0,8">
@@ -203,7 +138,6 @@
             <ComboBox
                 x:Name="_smartFnLockComboBox"
                 MinWidth="150"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_SmartFnLock_Title}"
                 SelectionChanged="SmartFnLockComboBox_SelectionChanged"
                 Visibility="Hidden" />
@@ -236,88 +170,14 @@
             </custom:CardAction.Content>
         </custom:CardAction>
 
-        <custom:CardAction
-            x:Name="_excludeRefreshRatesCard"
-            Margin="0,0,0,8"
-            Click="ExcludeRefreshRates_Click">
-            <custom:CardAction.Content>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_ExcludeRefreshRates_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_ExcludeRefreshRates_Message}" />
-            </custom:CardAction.Content>
-        </custom:CardAction>
+        <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static resources:Resource.SettingsPage_Power_Title}" />
 
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_SynchronizeBrightnessToAllPowerPlans_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_SynchronizeBrightnessToAllPowerPlans_Message}" />
-            </custom:CardControl.Header>
-            <wpfui:ToggleSwitch
-                x:Name="_synchronizeBrightnessToAllPowerPlansToggle"
-                Margin="0,0,0,8"
-                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_SynchronizeBrightnessToAllPowerPlans_Title}"
-                Click="SynchronizeBrightnessToAllPowerPlansToggle_Click"
-                Visibility="Hidden" />
-        </custom:CardControl>
-
-        <custom:CardAction
-            x:Name="_bootLogoCard"
-            Margin="0,0,0,8"
-            Click="BootLogo_Click">
-            <custom:CardAction.Content>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_BootLogo_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_BootLogo_Message}" />
-            </custom:CardAction.Content>
-        </custom:CardAction>
-
-        <TextBlock
-            x:Name="_updateTextBlock"
-            Margin="0,16,0,24"
-            AutomationProperties.Name="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Text}"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="{x:Static resources:Resource.SettingsPage_Update_Title}" />
-
-        <custom:CardControl x:Name="_checkUpdatesCard" Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_CheckUpdates_Title}" />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                x:Name="_checkUpdatesButton"
-                MinWidth="160"
-                Margin="0,0,0,8"
-                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_CheckUpdates_Title}"
-                Click="CheckUpdates_Click"
-                Content="{x:Static resources:Resource.SettingsPage_CheckUpdatesButton_Content}"
-                Visibility="Hidden" />
-        </custom:CardControl>
-
-        <custom:CardControl x:Name="_updateCheckFrequencyCard" Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_UpdateCheckFrequency_Title}" />
-            </custom:CardControl.Header>
-            <ComboBox
-                x:Name="_updateCheckFrequencyComboBox"
-                MinWidth="160"
-                Margin="0,0,0,8"
-                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_UpdateCheckFrequency_Title}"
-                MaxDropDownHeight="Auto"
-                SelectionChanged="UpdateCheckFrequencyComboBox_SelectionChanged"
-                Visibility="Hidden" />
-        </custom:CardControl>
-
-        <TextBlock
-            Margin="0,16,0,24"
-            AutomationProperties.Name="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Text}"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="{x:Static resources:Resource.SettingsPage_Power_Title}" />
-
-        <custom:CardControl x:Name="_godModeFnQSwitchableCard" Margin="0,0,0,24">
+        <custom:CardControl x:Name="_godModeFnQSwitchableCard" Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.Settings_GodModeFnQSwitchable_Title}" Subtitle="{x:Static resources:Resource.Settings_GodModeFnQSwitchable_Message}" />
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_godModeFnQSwitchableToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.Settings_GodModeFnQSwitchable_Title}"
                 Click="GodModeFnQSwitchableToggle_Click"
                 Visibility="Hidden" />
@@ -330,7 +190,6 @@
             <ComboBox
                 x:Name="_powerModeMappingComboBox"
                 MinWidth="160"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_PowerModeMapping_Title}"
                 MaxDropDownHeight="Auto"
                 SelectionChanged="PowerModeMappingComboBox_SelectionChanged"
@@ -368,33 +227,83 @@
                 Symbol="Open24" />
         </custom:CardControl>
 
-        <custom:CardControl Margin="0,16,0,8">
+        <custom:CardAction
+            x:Name="_excludeRefreshRatesCard"
+            Margin="0,0,0,8"
+            Click="ExcludeRefreshRates_Click">
+            <custom:CardAction.Content>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_ExcludeRefreshRates_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_ExcludeRefreshRates_Message}" />
+            </custom:CardAction.Content>
+        </custom:CardAction>
+
+        <custom:CardControl Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_SynchronizeBrightnessToAllPowerPlans_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_SynchronizeBrightnessToAllPowerPlans_Message}" />
+            </custom:CardControl.Header>
+            <wpfui:ToggleSwitch
+                x:Name="_synchronizeBrightnessToAllPowerPlansToggle"
+                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_SynchronizeBrightnessToAllPowerPlans_Title}"
+                Click="SynchronizeBrightnessToAllPowerPlansToggle_Click"
+                Visibility="Hidden" />
+        </custom:CardControl>
+
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_OnBatterySinceReset_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_OnBatterySinceReset_Message}" />
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_onBatterySinceResetToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_OnBatterySinceReset_Title}"
                 Click="OnBatterySinceResetToggle_Click"
                 Visibility="Hidden" />
         </custom:CardControl>
 
         <TextBlock
-            Margin="0,16,0,24"
-            AutomationProperties.Name="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Text}"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="{x:Static resources:Resource.SettingsPage_Integrations_Title}" />
+            x:Name="_lenovoSoftwareTitle"
+            Style="{StaticResource SectionTitle}"
+            Text="Lenovo software" />
 
-        <custom:CardControl Margin="0,0,0,16">
+        <custom:CardControl x:Name="_vantageCard" Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_DisableVantage_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_DisableVantage_Message}" />
+            </custom:CardControl.Header>
+            <wpfui:ToggleSwitch
+                x:Name="_vantageToggle"
+                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_DisableVantage_Title}"
+                Click="VantageToggle_Click"
+                Visibility="Hidden" />
+        </custom:CardControl>
+
+        <custom:CardControl x:Name="_legionZoneCard" Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_DisableLegionZone_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_DisableLegionZone_Message}" />
+            </custom:CardControl.Header>
+            <wpfui:ToggleSwitch
+                x:Name="_legionZoneToggle"
+                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_DisableLegionZone_Title}"
+                Click="LegionZoneToggle_Click"
+                Visibility="Hidden" />
+        </custom:CardControl>
+
+        <custom:CardControl x:Name="_fnKeysCard" Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_DisableLenovoHotkeys_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_DisableLenovoHotkeys_Message}" />
+            </custom:CardControl.Header>
+            <wpfui:ToggleSwitch
+                x:Name="_fnKeysToggle"
+                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_DisableLenovoHotkeys_Title}"
+                Click="FnKeysToggle_Click"
+                Visibility="Hidden" />
+        </custom:CardControl>
+
+        <TextBlock Style="{StaticResource SectionTitle}" Text="{x:Static resources:Resource.SettingsPage_Integrations_Title}" />
+
+        <custom:CardControl Margin="0,0,0,8">
             <custom:CardControl.Header>
                 <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_HWiNFO_Title}" Subtitle="{x:Static resources:Resource.SettingsPage_HWiNFO_Message}" />
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_hwinfoIntegrationToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_HWiNFO_Title}"
                 Click="HWiNFOIntegrationToggle_Click"
                 Visibility="Hidden" />
@@ -406,7 +315,6 @@
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_cliInterfaceToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_CLI_Title}"
                 Click="CLIInterfaceToggle_Click"
                 Visibility="Hidden" />
@@ -418,10 +326,59 @@
             </custom:CardControl.Header>
             <wpfui:ToggleSwitch
                 x:Name="_cliPathToggle"
-                Margin="0,0,0,8"
                 AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_CLIAddToPath_Title}"
                 Click="CLIPathToggle_Click"
                 Visibility="Hidden" />
+        </custom:CardControl>
+
+        <TextBlock
+            x:Name="_updateTextBlock"
+            Style="{StaticResource SectionTitle}"
+            Text="{x:Static resources:Resource.SettingsPage_Update_Title}" />
+
+        <custom:CardControl x:Name="_checkUpdatesCard" Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_CheckUpdates_Title}" />
+            </custom:CardControl.Header>
+            <wpfui:Button
+                x:Name="_checkUpdatesButton"
+                MinWidth="160"
+                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_CheckUpdates_Title}"
+                Click="CheckUpdates_Click"
+                Content="{x:Static resources:Resource.SettingsPage_CheckUpdatesButton_Content}"
+                Visibility="Hidden" />
+        </custom:CardControl>
+
+        <custom:CardControl x:Name="_updateCheckFrequencyCard" Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl Title="{x:Static resources:Resource.SettingsPage_UpdateCheckFrequency_Title}" />
+            </custom:CardControl.Header>
+            <ComboBox
+                x:Name="_updateCheckFrequencyComboBox"
+                MinWidth="160"
+                AutomationProperties.Name="{x:Static resources:Resource.SettingsPage_UpdateCheckFrequency_Title}"
+                MaxDropDownHeight="Auto"
+                SelectionChanged="UpdateCheckFrequencyComboBox_SelectionChanged"
+                Visibility="Hidden" />
+        </custom:CardControl>
+
+        <TextBlock Style="{StaticResource SectionTitle}" Text="Troubleshooting" />
+
+        <custom:CardControl Margin="0,0,0,8">
+            <custom:CardControl.Header>
+                <controls:CardHeaderControl x:Name="_diagnosticsHeader" Title="Last run" Subtitle="-" />
+            </custom:CardControl.Header>
+            <StackPanel Orientation="Horizontal">
+                <wpfui:Button
+                    MinWidth="110"
+                    Margin="0,0,8,0"
+                    Click="RestartAppButton_Click"
+                    Content="Restart app" />
+                <wpfui:Button
+                    MinWidth="110"
+                    Click="OpenLogsButton_Click"
+                    Content="Open logs" />
+            </StackPanel>
         </custom:CardControl>
     </StackPanel>
 </wpfui:UiPage>

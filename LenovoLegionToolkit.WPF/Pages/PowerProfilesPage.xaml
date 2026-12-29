@@ -10,296 +10,205 @@
     FlowDirection="{x:Static utils:LocalizationHelper.Direction}"
     Scrollable="True">
 
-    <StackPanel Margin="0,0,16,12">
+    <Grid Margin="0,0,16,12">
 
-        <TextBlock
-            Margin="0,16,0,4"
-            Focusable="True"
-            FontSize="24"
-            FontWeight="Medium"
-            Text="Modes" />
-        <TextBlock
-            Margin="0,0,0,16"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            Text="One click sets the Lenovo power mode plus the matching Windows, GPU and display settings. Every profile is editable."
-            TextWrapping="Wrap" />
+        <!--  Overview  -->
+        <StackPanel x:Name="_overview">
 
-        <!--  Live status  -->
-        <Border
-            Padding="16,12"
-            Background="{DynamicResource ControlFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        Text="ACTIVE PROFILE" />
-                    <TextBlock
-                        x:Name="_activeName"
-                        Margin="0,2,0,0"
-                        FontSize="20"
-                        FontWeight="SemiBold"
-                        Text="—" />
-                    <TextBlock
-                        x:Name="_activeDetail"
-                        Margin="0,4,0,0"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        FontSize="12"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-                <StackPanel
-                    Grid.Column="1"
-                    MinWidth="150"
-                    VerticalAlignment="Center">
-                    <TextBlock
-                        x:Name="_sourceText"
-                        HorizontalAlignment="Right"
-                        FontSize="14"
-                        FontWeight="SemiBold" />
-                    <TextBlock
-                        x:Name="_drawText"
-                        Margin="0,2,0,0"
-                        HorizontalAlignment="Right"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        FontSize="12" />
-                </StackPanel>
-            </Grid>
-        </Border>
+            <TextBlock
+                Margin="0,16,0,4"
+                Style="{StaticResource PageTitle}"
+                Text="Modes" />
+            <TextBlock
+                x:Name="_statusText"
+                Margin="0,0,0,16"
+                Style="{StaticResource Caption}"
+                Text=" " />
 
-        <TextBlock
-            x:Name="_notesText"
-            Margin="4,8,0,0"
-            Foreground="{DynamicResource SystemFillColorCautionBrush}"
-            FontSize="12"
-            TextWrapping="Wrap"
-            Visibility="Collapsed" />
+            <UniformGrid
+                x:Name="_tiles"
+                Margin="-4,0,-4,0"
+                Columns="3" />
 
-        <!--  Profile tiles  -->
-        <TextBlock
-            Margin="0,20,0,8"
-            FontSize="16"
-            FontWeight="SemiBold"
-            Text="Profiles" />
-        <TextBlock
-            Margin="0,0,0,8"
-            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-            FontSize="12"
-            Text="Click a tile to apply it. Use Edit to customise what it does." />
-        <WrapPanel x:Name="_tiles" Orientation="Horizontal" />
+            <TextBlock
+                x:Name="_notesText"
+                Margin="0,8,0,0"
+                Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                Style="{StaticResource Caption}"
+                Visibility="Collapsed" />
 
-        <!--  Editor  -->
-        <Border
-            x:Name="_editor"
-            Margin="0,16,0,0"
-            Padding="16"
-            Background="{DynamicResource ControlFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
-            Visibility="Collapsed">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            FontSize="11"
-                            FontWeight="SemiBold"
-                            Text="EDIT PROFILE" />
-                        <TextBox
-                            x:Name="_nameBox"
-                            MinWidth="240"
-                            Margin="0,4,0,0"
-                            HorizontalAlignment="Left"
-                            FontSize="16" />
-                    </StackPanel>
-                    <wpfui:Button
-                        Grid.Column="1"
-                        VerticalAlignment="Top"
-                        Appearance="Transparent"
-                        Click="CloseEditor_Click"
-                        Content="Close" />
-                </Grid>
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Switch automatically" />
 
-                <TextBlock
-                    Margin="0,16,0,6"
-                    FontWeight="SemiBold"
-                    Text="Power" />
-                <Grid x:Name="_rowPowerMode" />
-                <Grid x:Name="_rowPreset" />
-                <Grid x:Name="_rowWindowsMode" />
-                <Grid x:Name="_rowEnergySaver" />
-                <Grid x:Name="_rowCpuBoost" />
+            <custom:CardControl Margin="0,0,0,8" Icon="PlugDisconnected24">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl Title="Follow the power source" Subtitle="When Windows starts, and whenever you plug in or unplug." />
+                </custom:CardControl.Header>
+                <wpfui:ToggleSwitch
+                    x:Name="_autoSwitchToggle"
+                    AutomationProperties.Name="Follow the power source"
+                    Click="AutoSwitch_Changed" />
+            </custom:CardControl>
 
-                <TextBlock
-                    Margin="0,16,0,6"
-                    FontWeight="SemiBold"
-                    Text="Graphics &amp; display" />
-                <Grid x:Name="_rowHybrid" />
-                <Grid x:Name="_rowRefresh" />
-                <Grid x:Name="_rowOverdrive" />
+            <StackPanel x:Name="_autoProfiles">
+                <custom:CardControl Margin="0,0,0,8" Icon="PlugConnected24">
+                    <custom:CardControl.Header>
+                        <controls:CardHeaderControl Title="On charger" />
+                    </custom:CardControl.Header>
+                    <ComboBox
+                        x:Name="_acProfileCombo"
+                        MinWidth="180"
+                        AutomationProperties.Name="Mode on charger"
+                        DisplayMemberPath="Name"
+                        SelectionChanged="AutoSwitch_Changed" />
+                </custom:CardControl>
 
-                <TextBlock
-                    Margin="0,16,0,6"
-                    FontWeight="SemiBold"
-                    Text="Cooling" />
-                <Grid x:Name="_rowCoolMode" />
-                <Grid x:Name="_rowCoolFocus" />
-                <Grid x:Name="_rowCoolProfile" />
-
-                <Border
-                    Margin="0,14,0,0"
-                    Padding="10,8"
-                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                    CornerRadius="6">
-                    <TextBlock
-                        x:Name="_previewText"
-                        FontSize="12"
-                        TextWrapping="Wrap" />
-                </Border>
-
-                <StackPanel
-                    Margin="0,14,0,0"
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal">
-                    <wpfui:Button
-                        MinWidth="110"
-                        Margin="0,0,8,0"
-                        Click="ResetProfile_Click"
-                        Content="Reset to default" />
-                    <wpfui:Button
-                        MinWidth="110"
-                        Margin="0,0,8,0"
-                        Click="SaveProfile_Click"
-                        Content="Save" />
-                    <wpfui:Button
-                        MinWidth="130"
-                        Appearance="Primary"
-                        Click="SaveApplyProfile_Click"
-                        Content="Save &amp; apply" />
-                </StackPanel>
+                <custom:CardControl Margin="0,0,0,8" Icon="Battery524">
+                    <custom:CardControl.Header>
+                        <controls:CardHeaderControl Title="On battery" />
+                    </custom:CardControl.Header>
+                    <ComboBox
+                        x:Name="_batteryProfileCombo"
+                        MinWidth="180"
+                        AutomationProperties.Name="Mode on battery"
+                        DisplayMemberPath="Name"
+                        SelectionChanged="AutoSwitch_Changed" />
+                </custom:CardControl>
             </StackPanel>
-        </Border>
 
-        <!--  Battery rules  -->
-        <TextBlock
-            Margin="0,24,0,8"
-            FontSize="16"
-            FontWeight="SemiBold"
-            Text="Charger &amp; battery" />
-
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Switch profile automatically" Subtitle="Apply one profile when the charger is connected and another when running on battery." />
-            </custom:CardControl.Header>
-            <wpfui:ToggleSwitch x:Name="_autoSwitchToggle" Click="AutoSwitch_Click" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="On charger" Subtitle="Profile applied when the AC adapter is plugged in." />
-            </custom:CardControl.Header>
-            <ComboBox
-                x:Name="_acProfileCombo"
-                MinWidth="200"
-                DisplayMemberPath="Name"
-                SelectionChanged="AutoProfile_SelectionChanged" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="On battery" Subtitle="Profile applied when the AC adapter is removed." />
-            </custom:CardControl.Header>
-            <ComboBox
-                x:Name="_batteryProfileCombo"
-                MinWidth="200"
-                DisplayMemberPath="Name"
-                SelectionChanged="AutoProfile_SelectionChanged" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Allow Custom mode on battery" Subtitle="Custom (GodMode) is normally blocked on battery. When allowed it only runs as a lower-TDP mode: every power limit is capped below." />
-            </custom:CardControl.Header>
-            <wpfui:ToggleSwitch x:Name="_customOnBatteryToggle" Click="CustomOnBattery_Click" />
-        </custom:CardControl>
-
-        <Border
-            Margin="0,0,0,8"
-            Padding="16,12"
-            Background="{DynamicResource ControlFillColorDefaultBrush}"
-            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel>
-                        <TextBlock FontWeight="Medium" Text="Battery TDP cap for Custom mode" />
-                        <TextBlock
-                            Margin="0,2,0,0"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            FontSize="12"
-                            Text="Upper bound for CPU PL1/PL2/peak and GPU cTGP/boost on battery, as a share of each limit's range. Only ever lowers."
-                            TextWrapping="Wrap" />
+            <custom:CardControl Margin="0,0,0,8" Icon="BatteryWarning24">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl Title="When the battery runs low" Subtitle="Switches once. Pick another mode afterwards and it stays." />
+                </custom:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <StackPanel x:Name="_lowBatteryOptions" Orientation="Horizontal">
+                        <ComboBox
+                            x:Name="_lowBatteryThresholdCombo"
+                            MinWidth="90"
+                            Margin="0,0,8,0"
+                            AutomationProperties.Name="Battery level"
+                            DisplayMemberPath="Name"
+                            SelectionChanged="LowBattery_Changed" />
+                        <ComboBox
+                            x:Name="_lowBatteryProfileCombo"
+                            MinWidth="180"
+                            Margin="0,0,16,0"
+                            AutomationProperties.Name="Mode when the battery runs low"
+                            DisplayMemberPath="Name"
+                            SelectionChanged="LowBattery_Changed" />
                     </StackPanel>
+                    <wpfui:ToggleSwitch
+                        x:Name="_lowBatteryToggle"
+                        AutomationProperties.Name="When the battery runs low"
+                        Click="LowBattery_Changed" />
+                </StackPanel>
+            </custom:CardControl>
+
+            <TextBlock Style="{StaticResource SectionTitle}" Text="Custom power" />
+
+            <custom:CardControl Margin="0,0,0,8" Icon="SlideSettings24">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl Title="Presets" Subtitle="Power limits, temperature limits and fan curve." />
+                </custom:CardControl.Header>
+                <wpfui:Button
+                    MinWidth="120"
+                    Click="GodModeSettings_Click"
+                    Content="Edit" />
+            </custom:CardControl>
+
+            <custom:CardControl Margin="0,0,0,8" Icon="BatteryCharge24">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl Title="Allow on battery" Subtitle="With reduced power limits. When off, Balance is used instead." />
+                </custom:CardControl.Header>
+                <wpfui:ToggleSwitch
+                    x:Name="_customOnBatteryToggle"
+                    AutomationProperties.Name="Allow Custom power on battery"
+                    Click="CustomOnBattery_Click" />
+            </custom:CardControl>
+
+            <custom:CardControl
+                x:Name="_capCard"
+                Margin="0,0,0,8"
+                Icon="TopSpeed24">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl x:Name="_capHeader" Title="Power limit on battery" />
+                </custom:CardControl.Header>
+                <StackPanel Orientation="Horizontal">
+                    <Slider
+                        x:Name="_capSlider"
+                        Width="200"
+                        VerticalAlignment="Center"
+                        AutomationProperties.Name="Power limit on battery"
+                        IsSnapToTickEnabled="True"
+                        Maximum="100"
+                        Minimum="0"
+                        TickFrequency="5"
+                        ValueChanged="CapSlider_ValueChanged" />
                     <TextBlock
                         x:Name="_capLabel"
-                        Grid.Column="1"
+                        MinWidth="44"
                         VerticalAlignment="Center"
-                        FontSize="16"
-                        FontWeight="SemiBold" />
-                </Grid>
-                <Slider
-                    x:Name="_capSlider"
-                    Margin="0,10,0,0"
-                    IsSnapToTickEnabled="True"
-                    Maximum="100"
-                    Minimum="0"
-                    TickFrequency="5"
-                    ValueChanged="CapSlider_ValueChanged" />
+                        FontWeight="SemiBold"
+                        TextAlignment="Right" />
+                </StackPanel>
+            </custom:CardControl>
+        </StackPanel>
+
+        <!--  Editor: replaces the overview while open  -->
+        <StackPanel x:Name="_editor" Visibility="Collapsed">
+
+            <DockPanel Margin="0,12,0,16">
+                <wpfui:Button
+                    Margin="-8,0,8,0"
+                    Padding="8"
+                    Appearance="Transparent"
+                    AutomationProperties.Name="Back"
+                    Click="CloseEditor_Click"
+                    Icon="ArrowLeft24" />
                 <TextBlock
-                    x:Name="_capWatts"
-                    Margin="0,6,0,0"
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    FontSize="12"
-                    TextWrapping="Wrap" />
+                    x:Name="_editorTitle"
+                    Margin="0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource PageTitle}" />
+            </DockPanel>
+
+            <custom:CardControl Margin="0,0,0,8">
+                <custom:CardControl.Header>
+                    <controls:CardHeaderControl Title="Name" />
+                </custom:CardControl.Header>
+                <TextBox
+                    x:Name="_nameBox"
+                    Width="220"
+                    AutomationProperties.Name="Name"
+                    MaxLength="30" />
+            </custom:CardControl>
+
+            <StackPanel x:Name="_editorRows" />
+
+            <TextBlock
+                x:Name="_previewText"
+                Margin="0,8,0,16"
+                Style="{StaticResource Caption}" />
+
+            <StackPanel Orientation="Horizontal">
+                <wpfui:Button
+                    MinWidth="120"
+                    Margin="0,0,8,0"
+                    Appearance="Primary"
+                    Click="SaveProfile_Click"
+                    Content="Save" />
+                <wpfui:Button
+                    x:Name="_saveAndUseButton"
+                    MinWidth="120"
+                    Margin="0,0,8,0"
+                    Click="SaveAndUseProfile_Click"
+                    Content="Save and use" />
+                <wpfui:Button
+                    MinWidth="120"
+                    Appearance="Transparent"
+                    Click="ResetProfile_Click"
+                    Content="Reset to default" />
             </StackPanel>
-        </Border>
+        </StackPanel>
 
-        <custom:CardControl Margin="0,16,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Cool Mode tuning" Subtitle="Target temperature, demand-aware power ceilings, calibration and the learned thermal model." />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                MinWidth="120"
-                Click="CoolModeSettings_Click"
-                Content="Configure" />
-        </custom:CardControl>
-
-        <custom:CardControl Margin="0,0,0,8">
-            <custom:CardControl.Header>
-                <controls:CardHeaderControl Title="Custom presets" Subtitle="Edit the GodMode presets that Custom and Cool profiles use (power limits, fan curve, temperature limits)." />
-            </custom:CardControl.Header>
-            <wpfui:Button
-                MinWidth="120"
-                Click="GodModeSettings_Click"
-                Content="Edit presets" />
-        </custom:CardControl>
-
-    </StackPanel>
+    </Grid>
 </wpfui:UiPage>

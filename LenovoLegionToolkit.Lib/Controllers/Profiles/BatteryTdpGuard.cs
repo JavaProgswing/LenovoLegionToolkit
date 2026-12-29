@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib.Settings;
 using LenovoLegionToolkit.Lib.System;
@@ -7,38 +8,43 @@ using LenovoLegionToolkit.Lib.Utils;
 namespace LenovoLegionToolkit.Lib.Controllers.Profiles;
 
 /// <summary>
-/// Sits in the GodMode apply path. Whenever the Custom preset is written while the laptop runs on
-/// battery, every power limit is capped by <see cref="BatteryTdpLimiter"/> first - no matter whether
-/// the apply came from a profile, the dashboard, a keybind, an automation or Cool Mode. The stored
-/// preset is never modified, so plugging the charger back in restores the full limits on next apply.
+/// Sits in the GodMode apply path, so it covers every way Custom mode gets written (profile, dashboard,
+/// keybind, automation). Tightens the preset for the active profile's "Keep cool" level, and on battery caps
+/// every power limit with <see cref="BatteryTdpLimiter"/>. The stored preset is never modified, so the full
+/// limits return on the next apply without either.
 /// </summary>
 public class BatteryTdpGuard(PowerProfileSettings settings)
 {
-    /// <summary>Set from the --allow-all-power-modes-on-battery flag: power users opt out of the cap.</summary>
+    /// <summary>Set from the --allow-all-power-modes-on-battery flag: power users opt out of the battery cap.</summary>
     public bool Bypass { get; set; }
 
     public int CapPercent => Math.Clamp(settings.Store.BatteryTdpCapPercent, BatteryTdpLimiter.MinCapPercent, BatteryTdpLimiter.MaxCapPercent);
 
-    /// <summary>True when the last GodMode apply was capped (battery).</summary>
-    public bool LastApplyCapped { get; private set; }
+    /// <summary>Level of the profile that is being applied right now, before it becomes the active one.</summary>
+    public CoolingLevel? PendingCooling { get; set; }
 
-    public event EventHandler<bool>? Applied;
+    public CoolingLevel Cooling =>
+        PendingCooling
+        ?? (settings.Store.ActiveProfileId is { } id ? settings.Store.Profiles?.FirstOrDefault(p => p.Id == id)?.Cooling : null)
+        ?? CoolingLevel.Off;
 
     public async Task<GodModeSettings.GodModeSettingsStore.Preset> FilterAsync(GodModeSettings.GodModeSettingsStore.Preset preset)
     {
-        var onBattery = await IsOnBatteryAsync().ConfigureAwait(false);
-        var capped = onBattery && !Bypass;
-
-        LastApplyCapped = capped;
-        Applied?.Invoke(this, capped);
-
-        if (!capped)
-            return preset;
+        var cooling = Cooling;
+        var capped = await ShouldCapAsync().ConfigureAwait(false);
 
         if (Log.Instance.IsTraceEnabled)
-            Log.Instance.Trace($"On battery - capping Custom mode power limits to {CapPercent}% of range.");
+            Log.Instance.Trace($"Custom mode limits: cooling={cooling}, batteryCap={(capped ? $"{CapPercent}%" : "off")}.");
 
-        return BatteryTdpLimiter.Cap(preset, CapPercent);
+        var result = CoolingLimiter.Apply(preset, cooling);
+        return capped ? BatteryTdpLimiter.Cap(result, CapPercent) : result;
+    }
+
+    /// <summary>The same tightening for display purposes.</summary>
+    public GodModePreset Preview(GodModePreset preset, bool batteryCapped)
+    {
+        var result = CoolingLimiter.Apply(preset, Cooling);
+        return batteryCapped ? BatteryTdpLimiter.Cap(result, CapPercent) : result;
     }
 
     public async Task<bool> ShouldCapAsync() => !Bypass && await IsOnBatteryAsync().ConfigureAwait(false);

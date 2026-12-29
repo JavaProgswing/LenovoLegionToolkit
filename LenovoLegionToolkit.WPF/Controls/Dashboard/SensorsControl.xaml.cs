@@ -90,7 +90,17 @@ public partial class SensorsControl
         }
 
         if (snapshot.Sensors is { } data)
-            Dispatcher.BeginInvoke(() => UpdateValues(data));
+            Dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    UpdateValues(data);
+                }
+                catch (Exception ex)
+                {
+                    LenovoLegionToolkit.Lib.Utils.Log.Instance.Trace($"Sensors update failed.", ex);
+                }
+            });
     }
 
     private void UpdateValues(SensorsData data)

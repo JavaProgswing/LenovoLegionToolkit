@@ -18,6 +18,8 @@ public abstract class AbstractSettings<T> where T : class, new()
 
     private T? _store;
 
+    private readonly object _saveLock = new();
+
     protected AbstractSettings(string filename)
     {
         JsonSerializerSettings = new()
@@ -34,8 +36,30 @@ public abstract class AbstractSettings<T> where T : class, new()
 
     public void SynchronizeStore()
     {
-        var settingsSerialized = JsonConvert.SerializeObject(_store, JsonSerializerSettings);
-        File.WriteAllText(_settingsStorePath, settingsSerialized);
+        lock (_saveLock)
+        {
+            var settingsSerialized = JsonConvert.SerializeObject(Store, JsonSerializerSettings);
+
+            // Write aside and swap: a power cut or crash halfway through must not leave an empty settings file.
+            var tempPath = _settingsStorePath + ".tmp";
+            using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(settingsSerialized);
+                writer.Flush();
+                stream.Flush(true);
+            }
+
+            try
+            {
+                File.Move(tempPath, _settingsStorePath, true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Something (antivirus, backup) holds the file open without allowing it to be replaced.
+                File.WriteAllText(_settingsStorePath, settingsSerialized);
+            }
+        }
     }
 
     public virtual T? LoadStore()

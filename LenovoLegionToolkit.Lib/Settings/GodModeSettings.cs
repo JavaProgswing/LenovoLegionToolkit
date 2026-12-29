@@ -8,7 +8,7 @@ public class GodModeSettings() : AbstractSettings<GodModeSettings.GodModeSetting
 {
     public class GodModeSettingsStore
     {
-        public class Preset
+        public record Preset
         {
             public string Name { get; init; } = string.Empty;
             public StepperValue? CPULongTermPowerLimit { get; init; }

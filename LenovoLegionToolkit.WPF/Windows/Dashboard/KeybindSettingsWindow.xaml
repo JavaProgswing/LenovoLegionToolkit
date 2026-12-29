@@ -5,7 +5,7 @@
     xmlns:local="clr-namespace:LenovoLegionToolkit.WPF.Windows"
     xmlns:utils="clr-namespace:LenovoLegionToolkit.WPF.Utils"
     xmlns:wpfui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Custom Keybinds"
+    Title="Keyboard shortcuts"
     MinWidth="520"
     MinHeight="460"
     MaxWidth="520"
@@ -35,7 +35,7 @@
                 VerticalAlignment="Center"
                 FontSize="12"
                 IsHitTestVisible="False"
-                Text="Custom Keybinds" />
+                Text="Keyboard shortcuts" />
         </Grid>
 
         <Grid Grid.Row="1" Margin="16,16,16,16">
@@ -49,7 +49,7 @@
             <CheckBox
                 x:Name="_enableCheckBox"
                 Grid.Row="0"
-                Content="Enable global keybinds (works on external keyboards)" />
+                Content="Use these shortcuts everywhere in Windows" />
 
             <ListBox
                 x:Name="_bindingsList"
@@ -66,6 +66,7 @@
 
                 <ComboBox
                     x:Name="_actionComboBox"
+                    DisplayMemberPath="Name"
                     Grid.Column="0"
                     VerticalAlignment="Center" />
                 <wpfui:Button

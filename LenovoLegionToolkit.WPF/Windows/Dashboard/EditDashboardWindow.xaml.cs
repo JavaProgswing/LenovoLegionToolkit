@@ -50,7 +50,6 @@ public partial class EditDashboardWindow
 
         _sensorsSwitch.IsChecked = _dashboardSettings.Store.ShowSensors;
         _profileBarSwitch.IsChecked = _dashboardSettings.Store.ShowProfileBar;
-        _coolModeSwitch.IsChecked = _dashboardSettings.Store.ShowCoolModeCard;
 
         foreach (var group in groups)
             _groupsStackPanel.Children.Add(CreateGroupControl(group));
@@ -82,7 +81,6 @@ public partial class EditDashboardWindow
     {
         _dashboardSettings.Store.ShowSensors = true;
         _dashboardSettings.Store.ShowProfileBar = true;
-        _dashboardSettings.Store.ShowCoolModeCard = true;
         _dashboardSettings.Store.Groups = null;
         _dashboardSettings.SynchronizeStore();
 
@@ -95,7 +93,6 @@ public partial class EditDashboardWindow
     {
         _dashboardSettings.Store.ShowSensors = _sensorsSwitch.IsChecked ?? true;
         _dashboardSettings.Store.ShowProfileBar = _profileBarSwitch.IsChecked ?? true;
-        _dashboardSettings.Store.ShowCoolModeCard = _coolModeSwitch.IsChecked ?? true;
         _dashboardSettings.Store.Groups = _groupsStackPanel.Children
             .OfType<EditDashboardGroupControl>()
             .Select(c => c.GetDashboardGroup())

@@ -40,13 +40,14 @@ public static partial class PowerCfg
     {
         try
         {
+            var ok = true;
             if (ac is { } acValue)
-                await CMD.RunAsync("powercfg", $"/setacvalueindex SCHEME_CURRENT {subgroup} {setting} {acValue}").ConfigureAwait(false);
+                ok &= (await CMD.RunAsync("powercfg", $"/setacvalueindex SCHEME_CURRENT {subgroup} {setting} {acValue}").ConfigureAwait(false)).Item1 == 0;
             if (dc is { } dcValue)
-                await CMD.RunAsync("powercfg", $"/setdcvalueindex SCHEME_CURRENT {subgroup} {setting} {dcValue}").ConfigureAwait(false);
+                ok &= (await CMD.RunAsync("powercfg", $"/setdcvalueindex SCHEME_CURRENT {subgroup} {setting} {dcValue}").ConfigureAwait(false)).Item1 == 0;
 
             var (exitCode, _) = await CMD.RunAsync("powercfg", "/setactive SCHEME_CURRENT").ConfigureAwait(false);
-            return exitCode == 0;
+            return ok && exitCode == 0;
         }
         catch (Exception ex)
         {

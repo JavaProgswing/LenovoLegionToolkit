@@ -16,7 +16,7 @@ public partial class KeyboardBacklightPage
     {
         _titleTextBlock.Visibility = Visibility.Collapsed;
 
-        await Task.Delay(TimeSpan.FromSeconds(1));
+        await Task.Yield();
 
         _titleTextBlock.Visibility = Visibility.Visible;
 

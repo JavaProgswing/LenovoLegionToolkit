@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using LenovoLegionToolkit.Lib.Controllers.Cooling;
 
 namespace LenovoLegionToolkit.Lib.Controllers.Profiles;
 
 /// <summary>Factory defaults for the six profile slots. Ids are fixed so keybinds/automations survive a reset.</summary>
 public static class PowerProfileDefaults
 {
+    /// <summary>Description of the Cool profile up to 2.32, replaced when found in saved settings.</summary>
+    public const string LegacyCoolDescription = "Custom mode driven by adaptive Cool Mode: holds a target temperature with fans first, then bounded power.";
+
     public static readonly Guid PerformanceId = Guid.Parse("9d1f3a8e-61c4-4a57-9a43-0f3b6e1a0001");
     public static readonly Guid BalancedId = Guid.Parse("9d1f3a8e-61c4-4a57-9a43-0f3b6e1a0002");
     public static readonly Guid QuietId = Guid.Parse("9d1f3a8e-61c4-4a57-9a43-0f3b6e1a0003");
@@ -62,14 +64,12 @@ public static class PowerProfileDefaults
             Id = CoolId,
             Kind = kind,
             Name = "Cool",
-            Description = "Custom mode driven by adaptive Cool Mode: holds a target temperature with fans first, then bounded power.",
+            Description = "Custom mode with lower heat limits, shorter power bursts and slightly faster fans.",
             PowerMode = PowerModeState.GodMode,
             WindowsPowerMode = WindowsPowerModePreference.Balanced,
             EnergySaver = TweakSetting.Off,
             CpuBoost = TweakSetting.On,
-            CoolMode = true,
-            CoolModeFocus = ThermalFocus.Balanced,
-            CoolModeProfile = ThermalProfile.Cool
+            Cooling = CoolingLevel.Cool
         },
         PowerProfileKind.BatterySaver => new PowerProfile
         {

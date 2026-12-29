@@ -6,6 +6,7 @@ using System.Windows.Input;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Controllers.Keybind;
 using LenovoLegionToolkit.Lib.Macro;
+using LenovoLegionToolkit.WPF.Utils;
 
 namespace LenovoLegionToolkit.WPF.Windows.Dashboard;
 
@@ -25,7 +26,7 @@ public partial class KeybindSettingsWindow
         _bindings = _controller.GetBindings().ToList();
         _enableCheckBox.IsChecked = _controller.IsEnabled;
 
-        _actionComboBox.ItemsSource = Enum.GetValues<KeybindAction>().Where(a => a != KeybindAction.None).ToArray();
+        _actionComboBox.ItemsSource = KeybindActions.Selectable.Select(a => new Choice<KeybindAction>(a, KeybindActions.DisplayName(a))).ToArray();
         _actionComboBox.SelectedIndex = 0;
 
         RefreshList();
@@ -39,7 +40,7 @@ public partial class KeybindSettingsWindow
         _bindingsList.SelectedIndex = selected < _bindings.Count ? selected : -1;
     }
 
-    private static string Describe(KeybindBinding b) => $"{Combo(b.Modifiers, b.VirtualKey)}  →  {b.Action}";
+    private static string Describe(KeybindBinding b) => $"{Combo(b.Modifiers, b.VirtualKey)}  →  {KeybindActions.DisplayName(b.Action)}";
 
     private static string Combo(KeybindModifiers mods, uint vk)
     {
@@ -97,7 +98,7 @@ public partial class KeybindSettingsWindow
 
     private void AddButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_capturedVk == 0 || _actionComboBox.SelectedItem is not KeybindAction action)
+        if (_capturedVk == 0 || _actionComboBox.SelectedItem is not Choice<KeybindAction> { Value: var action })
         {
             _statusText.Text = "Record a key and pick an action first.";
             return;
@@ -124,17 +125,19 @@ public partial class KeybindSettingsWindow
         UpdateStatus();
     }
 
-    private void UpdateStatus() => _statusText.Text = $"{_bindings.Count} binding(s).";
+    private void UpdateStatus() => _statusText.Text = _bindings.Count switch { 0 => "No shortcuts yet.", 1 => "1 shortcut.", var n => $"{n} shortcuts." };
 
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
+        // Forgetting to press Add after recording a key is easy - take it along.
+        if (_capturedVk != 0)
+            AddButton_Click(sender, e);
+
         _controller.SetBindings(_bindings.ToList());
         _controller.SetEnabled(_enableCheckBox.IsChecked ?? false);
 
-        if (_controller.IsEnabled)
-            _controller.Start();
-        else
-            _controller.Stop();
+        _controller.Stop();
+        _controller.Start();
 
         Close();
     }

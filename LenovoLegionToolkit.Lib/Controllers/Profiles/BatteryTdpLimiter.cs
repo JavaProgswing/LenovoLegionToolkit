@@ -88,7 +88,11 @@ public static class BatteryTdpLimiter
         preset.CPUShortTermPowerLimit?.Value,
         preset.GPUConfigurableTGP?.Value,
         preset.CPULongTermPowerLimit?.Max,
-        preset.GPUConfigurableTGP?.Max);
+        preset.GPUConfigurableTGP?.Max)
+    {
+        CpuTemperatureLimit = preset.CPUTemperatureLimit?.Value,
+        GpuTemperatureLimit = preset.GPUTemperatureLimit?.Value
+    };
 }
 
 /// <summary>Configured power limits in watts. Values come from GodMode steppers, so they are configured caps, not live draw.</summary>
@@ -100,4 +104,8 @@ public readonly record struct PowerLimitSummary(
     int? GpuTgpMaxWatts)
 {
     public static readonly PowerLimitSummary Empty = new(null, null, null, null, null);
+
+    /// <summary>Temperature limits in °C, known in Custom mode only.</summary>
+    public int? CpuTemperatureLimit { get; init; }
+    public int? GpuTemperatureLimit { get; init; }
 }

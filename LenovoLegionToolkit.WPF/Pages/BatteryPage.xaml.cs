@@ -73,9 +73,17 @@ public partial class BatteryPage
 
         Dispatcher.BeginInvoke(() =>
         {
-            Set(batteryInfo, snapshot.Adapter ?? PowerAdapterStatus.Connected, onBatterySince);
-            SetPower(snapshot);
-            DrawSparkline();
+            try
+            {
+                Set(batteryInfo, snapshot.Adapter ?? PowerAdapterStatus.Connected, onBatterySince);
+                SetPower(snapshot);
+                DrawSparkline();
+            }
+            catch (Exception ex)
+            {
+                if (Log.Instance.IsTraceEnabled)
+                    Log.Instance.Trace($"Battery page render failed.", ex);
+            }
         });
     }
 
@@ -85,9 +93,10 @@ public partial class BatteryPage
         var charging = watts > 0.05;
         _powerDirection.Text = s.OnBattery ? "Drawing from battery (whole system)" : charging ? "Charging the battery" : "On charger · battery idle";
         _batteryDischargeRateText.Text = $"{Math.Abs(watts):0.0} W";
-        _batteryDischargeRateText.Foreground = s.OnBattery
-            ? Math.Abs(watts) >= 60 ? Brushes.IndianRed : Math.Abs(watts) >= 30 ? Brushes.Orange : (Brush)FindResource("TextFillColorPrimaryBrush")
-            : (Brush)FindResource("TextFillColorPrimaryBrush");
+        if (s.OnBattery && Math.Abs(watts) >= 30)
+            _batteryDischargeRateText.Foreground = Math.Abs(watts) >= 60 ? Brushes.IndianRed : Brushes.Orange;
+        else
+            _batteryDischargeRateText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
 
         _powerAverages.Text = $"1 min avg {Avg(s.BatteryWattsAvg1Min)} · 5 min avg {Avg(s.BatteryWattsAvg5Min)}";
         _powerRuntime.Text = s.OnBattery
@@ -98,11 +107,11 @@ public partial class BatteryPage
         _cpuPl2Text.Text = W(s.Limits.CpuShortTermWatts, null);
         _gpuTgpText.Text = W(s.Limits.GpuTgpWatts, s.Limits.GpuTgpMaxWatts);
         _modeText.Text = (s.PowerMode is { } m ? ProfileVisuals.PowerModeName(m) : "—") +
-                         (s.LimitsBatteryCapped ? " · capped" : string.Empty);
+                         (s.LimitsBatteryCapped ? " (limited)" : string.Empty);
         _modeText.ToolTip = s.ProfileName is { } p ? $"Profile: {p}" : "No profile active";
 
         static string Avg(double? w) => w is { } v ? $"{Math.Abs(v):0.0} W" : "—";
-        static string W(int? value, int? max) => value is { } v ? max is { } mx && mx > v ? $"{v} W / {mx}" : $"{v} W" : "—";
+        static string W(int? value, int? max) => value is { } v ? max is { } mx && mx > v ? $"{v} of {mx} W" : $"{v} W" : "—";
     }
 
     private void DrawSparkline()

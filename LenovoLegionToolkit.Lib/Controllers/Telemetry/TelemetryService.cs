@@ -4,7 +4,6 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using LenovoLegionToolkit.Lib.Controllers.Cooling;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
 using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Controllers.Sensors;
@@ -61,7 +60,8 @@ public sealed record TelemetrySnapshot
     public double? MemoryUsedGb { get; init; }
     public double? MemoryTotalGb { get; init; }
 
-    public CoolModeStatus CoolMode { get; init; } = CoolModeStatus.Off;
+    /// <summary>"Keep cool" level in effect. Off outside Custom mode, where it does nothing.</summary>
+    public CoolingLevel Cooling { get; init; }
 }
 
 /// <summary>
@@ -76,7 +76,6 @@ public class TelemetryService(
     PowerModeFeature powerModeFeature,
     GodModeController godModeController,
     PowerProfileController powerProfileController,
-    CoolModeController coolModeController,
     BatteryTdpGuard batteryTdpGuard)
 {
     private static readonly TimeSpan SlowSourceInterval = TimeSpan.FromSeconds(10);
@@ -88,6 +87,7 @@ public class TelemetryService(
 
     private CancellationTokenSource? _cts;
     private Task? _loop;
+    private CancellationTokenSource _wake = new();
     private DateTime _lastSlowRead = DateTime.MinValue;
     private bool? _sensorsSupported;
     private bool _sensorsPrepared;
@@ -101,6 +101,9 @@ public class TelemetryService(
 
     public PowerHistory BatteryHistory => _batteryHistory;
 
+    /// <summary>Replaces every hardware read. Used to render the UI with sample values.</summary>
+    public Func<TelemetrySnapshot>? SampleOverride { get; set; }
+
     public event EventHandler<TelemetrySnapshot>? Updated;
 
     /// <summary>Start receiving <see cref="Updated"/> at roughly <paramref name="interval"/>. Dispose to stop.</summary>
@@ -112,6 +115,9 @@ public class TelemetryService(
             _subscriptions.Add(subscription);
             _forceSlowRead = true;
             EnsureLoop();
+
+            // A new (possibly faster) subscriber must not wait out a long sleep started for a slow one.
+            _wake.Cancel();
         }
         return subscription;
     }
@@ -176,9 +182,31 @@ public class TelemetryService(
                     Log.Instance.Trace($"Telemetry sample failed.", ex);
             }
 
+            CancellationTokenSource wake;
+            var woke = false;
+            lock (_sync)
+            {
+                if (_wake.IsCancellationRequested)
+                {
+                    // Someone subscribed while we were sampling: sample again right away.
+                    _wake.Dispose();
+                    _wake = new CancellationTokenSource();
+                    woke = true;
+                }
+                wake = _wake;
+            }
+
+            if (woke)
+                continue;
+
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, wake.Token);
             try
             {
-                await Task.Delay(interval, token).ConfigureAwait(false);
+                await Task.Delay(interval, linked.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!token.IsCancellationRequested)
+            {
+                // Woken early by a new subscriber: sample again now with the new demand.
             }
             catch (OperationCanceledException)
             {
@@ -189,8 +217,11 @@ public class TelemetryService(
 
     private async Task<TelemetrySnapshot> SampleAsync(TelemetrySources sources)
     {
+        if (SampleOverride is { } sample)
+            return sample();
+
         var now = DateTime.Now;
-        var snapshot = new TelemetrySnapshot { Timestamp = now, CoolMode = coolModeController.Status };
+        var snapshot = new TelemetrySnapshot { Timestamp = now };
 
         if (sources.HasFlag(TelemetrySources.Sensors))
         {
@@ -249,6 +280,7 @@ public class TelemetryService(
                 PowerMode = _powerMode,
                 Limits = _limits,
                 LimitsBatteryCapped = _limitsCapped,
+                Cooling = _powerMode == PowerModeState.GodMode ? batteryTdpGuard.Cooling : CoolingLevel.Off,
                 ProfileName = powerProfileController.ActiveProfile?.Name
             };
         }
@@ -281,7 +313,7 @@ public class TelemetryService(
                 if (state.Presets.TryGetValue(state.ActivePresetId, out var preset))
                 {
                     _limitsCapped = await batteryTdpGuard.ShouldCapAsync().ConfigureAwait(false);
-                    _limits = BatteryTdpLimiter.Summarize(_limitsCapped ? BatteryTdpLimiter.Cap(preset, batteryTdpGuard.CapPercent) : preset);
+                    _limits = BatteryTdpLimiter.Summarize(batteryTdpGuard.Preview(preset, _limitsCapped));
                 }
             }
             else if (_powerMode is { } mode)

@@ -7,7 +7,7 @@
 #define MyAppExeName "Lenovo Legion Toolkit.exe"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "2.31.0"
+  #define MyAppVersion "2.33.0"
 #endif
 
 [Setup]
@@ -82,7 +82,7 @@ Type: filesandordirs; Name: "{app}"
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: runascurrentuser nowait postinstall
 
 [UninstallDelete]
-; Keep user settings (GodMode presets, RGB profiles, keybinds, cool mode, auto-OC) across
+; Keep user settings (GodMode presets, RGB profiles, keybinds, modes, auto-OC) across
 ; uninstall/reinstall. Only remove transient logs - never the whole data folder.
 Type: files; Name: "{localappdata}\{#MyAppNameCompact}\log.txt"
 Type: files; Name: "{localappdata}\{#MyAppNameCompact}\log_*.txt"

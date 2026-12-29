@@ -1,5 +1,5 @@
 using System;
-using LenovoLegionToolkit.Lib.Controllers.Cooling;
+using Newtonsoft.Json;
 
 namespace LenovoLegionToolkit.Lib.Controllers.Profiles;
 
@@ -83,12 +83,19 @@ public sealed record PowerProfile
     /// <summary>Panel overdrive (faster pixel response, a little more power).</summary>
     public TweakSetting OverDrive { get; init; } = TweakSetting.Leave;
 
-    /// <summary>Run the adaptive Cool Mode loop while this profile is active (needs Custom mode).</summary>
-    public bool CoolMode { get; init; }
+    /// <summary>Tighten heat and power limits while this profile is active (needs Custom mode).</summary>
+    public CoolingLevel Cooling { get; init; }
 
-    public ThermalFocus CoolModeFocus { get; init; } = ThermalFocus.Balanced;
-
-    public ThermalProfile CoolModeProfile { get; init; } = ThermalProfile.Cool;
+    /// <summary>Reads profiles saved before 2.33, which had an on/off adaptive Cool Mode. Never written.</summary>
+    [JsonProperty("CoolMode")]
+    private bool LegacyCoolMode
+    {
+        init
+        {
+            if (value)
+                Cooling = CoolingLevel.Cool;
+        }
+    }
 
     public override string ToString() => $"{Name} ({Kind}, {PowerMode})";
 }

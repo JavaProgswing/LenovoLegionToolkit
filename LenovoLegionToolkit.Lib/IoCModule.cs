@@ -2,7 +2,6 @@ using Autofac;
 using LenovoLegionToolkit.Lib.AutoListeners;
 using LenovoLegionToolkit.Lib.Controllers;
 using LenovoLegionToolkit.Lib.Controllers.AutoOverclock;
-using LenovoLegionToolkit.Lib.Controllers.Cooling;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
 using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Controllers.Telemetry;
@@ -40,8 +39,6 @@ public class IoCModule : Module
         builder.Register<ApplicationSettings>();
         builder.Register<AutoOverclockSettings>();
         builder.Register<BalanceModeSettings>();
-        builder.Register<CoolModeSettings>();
-        builder.Register<ThermalCharacterizationSettings>();
         builder.Register<GodModeSettings>();
         builder.Register<GPUOverclockSettings>();
         builder.Register<KeybindSettings>();
@@ -123,17 +120,10 @@ public class IoCModule : Module
 
         builder.Register<AIController>();
         builder.Register<AutoOverclockController>();
-        builder.Register<CoolModeController>();
-        builder.Register<CoolModeEnvironment>();         // registered as ICoolModeEnvironment
         builder.Register<BatteryTdpGuard>();
         builder.Register<PowerProfileController>();
         builder.Register<TelemetryService>();
-        builder.Register<CoolModeDataLogger>();
-        builder.Register<HeuristicCoolModePolicy>(true); // concrete-only: base fallback
-        builder.Register<LearnedCoolModePolicy>(true);   // concrete-only: fallback for ThermalAwareCoolModePolicy
-        builder.Register<ThermalAwareCoolModePolicy>();   // registered as ICoolModePolicy (proactive; falls back learned -> heuristic)
-        builder.Register<ThermalCharacterizer>();
-        builder.RegisterInstance(FanQuantizer.Default).AsSelf().SingleInstance();
+        builder.Register<LegacyCoolModeCleanup>();
         builder.Register<SensorWatchStabilityProbe>();
         builder.Register<DisplayBrightnessController>();
         builder.Register<GodModeController>();

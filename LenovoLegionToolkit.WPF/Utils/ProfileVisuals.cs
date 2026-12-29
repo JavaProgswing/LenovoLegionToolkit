@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Windows.Media;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Controllers.Profiles;
+using LenovoLegionToolkit.Lib.Controllers.Telemetry;
 using Wpf.Ui.Common;
 
 namespace LenovoLegionToolkit.WPF.Utils;
@@ -42,23 +44,57 @@ public static class ProfileVisuals
         _ => state.ToString()
     };
 
+    /// <summary>Name of a "keep cool" level, or null when it is off.</summary>
+    public static string? CoolingName(CoolingLevel level) => level switch
+    {
+        CoolingLevel.Cool => "Cool",
+        CoolingLevel.Coolest => "Coolest",
+        _ => null
+    };
+
     public static string Summary(PowerProfile p)
     {
-        var parts = new System.Collections.Generic.List<string> { PowerModeName(p.PowerMode) };
-        if (p.CoolMode)
-            parts.Add($"Cool Mode {p.CoolModeFocus}/{p.CoolModeProfile}");
+        var parts = new List<string> { $"{PowerModeName(p.PowerMode)} power" };
+        if (p.Cooling != CoolingLevel.Off)
+            parts.Add(p.Cooling == CoolingLevel.Coolest ? "coolest" : "runs cooler");
         if (p.Hybrid == HybridPreference.IGpuOnly)
             parts.Add("iGPU only");
-        else if (p.Hybrid == HybridPreference.Auto)
-            parts.Add("GPU auto");
         if (p.EnergySaver == TweakSetting.On)
             parts.Add("energy saver");
         if (p.CpuBoost == TweakSetting.Off)
             parts.Add("no turbo");
         if (p.RefreshRate == RefreshRatePreference.Lowest)
-            parts.Add("low Hz");
+            parts.Add("low refresh rate");
         else if (p.RefreshRate == RefreshRatePreference.Highest)
-            parts.Add("max Hz");
+            parts.Add("high refresh rate");
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>One line about where the power comes from, e.g. "On battery · 62% · 14.2 W · about 3h 05m left".</summary>
+    public static string PowerStatus(TelemetrySnapshot s)
+    {
+        if (s.Adapter is not { } adapter)
+            return string.Empty;
+
+        var parts = new List<string>
+        {
+            adapter switch
+            {
+                PowerAdapterStatus.Disconnected => "On battery",
+                PowerAdapterStatus.ConnectedLowWattage => "On a low-power charger",
+                _ => "On charger"
+            }
+        };
+
+        if (s.Battery is { } battery)
+            parts.Add($"{battery.BatteryPercentage}%");
+        if (s.OnBattery && s.BatteryWatts is < -0.05 and var draw)
+            parts.Add($"{-draw:0.0} W");
+        else if (s.BatteryWatts is > 0.05 and var charge)
+            parts.Add($"charging at {charge:0} W");
+        if (s.RuntimeAtAverage is { } left)
+            parts.Add($"about {(int)left.TotalHours}h {left.Minutes:00}m left");
+
         return string.Join(" · ", parts);
     }
 }

@@ -7,7 +7,7 @@ using Newtonsoft.Json;
 
 namespace LenovoLegionToolkit.Lib.Automation.Steps;
 
-/// <summary>Applies a Modes profile (power mode + Windows/GPU/display tweaks + Cool Mode) from an action.</summary>
+/// <summary>Applies a Modes profile (power mode + Windows/GPU/display tweaks) from an action.</summary>
 [method: JsonConstructor]
 public class PowerProfileAutomationStep(Guid profileId) : IAutomationStep
 {

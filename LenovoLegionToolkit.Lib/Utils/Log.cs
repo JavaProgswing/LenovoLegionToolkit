@@ -36,8 +36,46 @@ public class Log
 
     public void ErrorReport(string header, Exception ex)
     {
-        var errorReportPath = Path.Combine(_folderPath, $"error_{DateTime.UtcNow:yyyy_MM_dd_HH_mm_ss}.txt");
-        File.AppendAllLines(errorReportPath, [header, Serialize(ex)]);
+        // Must never throw: it runs inside the global crash handlers (a full disk used to kill the handler too).
+        try
+        {
+            var errorReportPath = Path.Combine(_folderPath, $"error_{DateTime.UtcNow:yyyy_MM_dd_HH_mm_ss_fff}.txt");
+            File.AppendAllLines(errorReportPath, [header, Serialize(ex)]);
+        }
+        catch
+        {
+            // Ignored.
+        }
+
+        Lifecycle($"{header}: {ex.GetType().Name}: {ex.Message}");
+    }
+
+    private const long LifecycleMaxBytes = 512 * 1024;
+
+    public string LifecyclePath => Path.Combine(_folderPath, "lifecycle.log");
+
+    /// <summary>
+    /// Always-on, tiny log of start/exit/crash/session events (independent of --trace), so an app that
+    /// "just closed" leaves a reason behind. Capped at 512 KB with one rotated copy. Never throws.
+    /// </summary>
+    public void Lifecycle(string message)
+    {
+        try
+        {
+            lock (_lock)
+            {
+                var path = LifecyclePath;
+                var info = new FileInfo(path);
+                if (info.Exists && info.Length > LifecycleMaxBytes)
+                    File.Move(path, path + ".1", true);
+
+                File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [pid {Environment.ProcessId}] {message}{Environment.NewLine}");
+            }
+        }
+        catch
+        {
+            // Ignored.
+        }
     }
 
     public void Trace(FormattableString message,

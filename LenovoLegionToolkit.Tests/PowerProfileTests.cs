@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using LenovoLegionToolkit.Lib;
-using LenovoLegionToolkit.Lib.Controllers.Cooling;
 using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Controllers.Telemetry;
 using LenovoLegionToolkit.Lib.Settings;
@@ -126,18 +125,18 @@ public class PowerProfilePlannerTests
     }
 
     [Fact]
-    public void Cool_WithoutGodModeSupport_DisablesCoolMode()
+    public void Cool_WithoutCustomModeSupport_TurnsCoolingOff()
     {
         var plan = PowerProfilePlanner.Plan(PowerProfileDefaults.For(PowerProfileKind.Cool), Ctx(godMode: false));
         Assert.Equal(PowerModeState.Balance, plan.PowerMode);
-        Assert.False(plan.CoolMode);
+        Assert.Equal(CoolingLevel.Off, plan.Cooling);
     }
 
     [Fact]
-    public void Cool_OnBattery_RunsCappedCoolMode()
+    public void Cool_OnBattery_KeepsCoolingAndCapsPower()
     {
         var plan = PowerProfilePlanner.Plan(PowerProfileDefaults.For(PowerProfileKind.Cool), Ctx(onBattery: true));
-        Assert.True(plan.CoolMode);
+        Assert.Equal(CoolingLevel.Cool, plan.Cooling);
         Assert.Equal(PowerModeState.GodMode, plan.PowerMode);
         Assert.Equal(40, plan.BatteryTdpCapPercent);
     }
@@ -172,128 +171,6 @@ public class PowerProfilePlannerTests
         Assert.Equal(Enum.GetValues<PowerProfileKind>().Length, all.Count);
         Assert.Equal(all.Count, all.Select(p => p.Id).Distinct().Count());
         Assert.Equal(PowerProfileDefaults.CoolId, PowerProfileDefaults.For(PowerProfileKind.Cool).Id);
-    }
-}
-
-public class CoolModeSignalFilterTests
-{
-    private static CoolModeReadings R(int cpu, int gpu) => new(cpu, gpu, 50, 50);
-
-    [Fact]
-    public void Effective_IsNeverBelowRaw()
-    {
-        var f = new CoolModeSignalFilter();
-        var seq = new[] { 70, 90, 60, 85, 50, 95, 40 };
-        foreach (var t in seq)
-        {
-            var e = f.Update(R(t, t), 4, 12);
-            Assert.True(e.CpuTemperature >= t);
-            Assert.True(e.GpuTemperature >= t);
-        }
-    }
-
-    [Fact]
-    public void Rising_Temperature_IsAnticipated_WithinBound()
-    {
-        var f = new CoolModeSignalFilter();
-        CoolModeReadings e = default;
-        for (var t = 60; t <= 80; t += 4)
-            e = f.Update(R(t, 50), 4, 12, maxLookaheadC: 6);
-
-        Assert.True(f.CpuSlope > 0);
-        Assert.True(e.CpuTemperature > 80);
-        Assert.True(e.CpuTemperature <= 86);
-    }
-
-    [Fact]
-    public void Falling_Temperature_UsesRaw()
-    {
-        var f = new CoolModeSignalFilter();
-        f.Update(R(90, 90), 4, 12);
-        f.Update(R(85, 85), 4, 12);
-        var e = f.Update(R(80, 80), 4, 12);
-        Assert.Equal(80, e.CpuTemperature);
-    }
-
-    [Fact]
-    public void InvalidReading_PassesThrough()
-    {
-        var f = new CoolModeSignalFilter();
-        var e = f.Update(R(-1, 70), 4, 12);
-        Assert.Equal(-1, e.CpuTemperature);
-    }
-}
-
-public class CoolModeCeilingTests
-{
-    private static SensorsData Sensors(int cpuTemp, int gpuTemp) => new(
-        new SensorData(40, 100, 3000, 5000, -1, -1, cpuTemp, 100, 3000, 5000),
-        new SensorData(40, 100, 1800, 2500, 8000, 12000, gpuTemp, 100, 3000, 5000));
-
-    private static CoolModeSettings Settings()
-    {
-        var s = new CoolModeSettings();
-        s.Store.Enabled = true;
-        s.Store.Mode = new PerformanceMode(ThermalFocus.Balanced, ThermalProfile.Performance);
-        s.Store.Config = new CoolModeConfig();
-        return s;
-    }
-
-    [Fact]
-    public void Clamp_RespectsMaxPowerPercent()
-    {
-        var c = new CoolModeConfig { MaxPowerPercent = 40, MinPowerPercent = 50 };
-        var a = CoolModeMath.Clamp(new CoolModeActuators(3, 100, 100), c);
-        Assert.Equal(40, a.CpuPowerLimitPercent);
-        Assert.Equal(40, a.GpuPowerLimitPercent);
-    }
-
-    [Fact]
-    public void DemandCeiling_NeverExceedsMaxPower()
-    {
-        var c = new CoolModeConfig { MaxPowerPercent = 60, ModerateLoadPowerLimitPercent = 85 };
-        Assert.Equal(60, CoolModeMath.DemandPowerCeiling(100, c));
-        Assert.Equal(60, CoolModeMath.DemandPowerCeiling(10, c));
-    }
-
-    [Fact]
-    public async Task DryRun_OnBattery_StaysUnderBatteryCap_EvenWhenCool()
-    {
-        var godMode = new FakeGodModeController();
-        // Cool readings: the heuristic wants to restore power - it must stop at the battery cap.
-        var sensors = new FakeSensorsController([Sensors(55, 50)]);
-        var controller = new CoolModeController(sensors, godMode, Settings(), new HeuristicCoolModePolicy(),
-            new CoolModeDataLogger(Path.GetTempFileName()), FanQuantizer.Default, new StaticCoolModeEnvironment(true, 40));
-
-        var trace = await controller.DryRunAsync(20);
-
-        Assert.All(trace, a =>
-        {
-            Assert.True(a.CpuPowerLimitPercent <= 40);
-            Assert.True(a.GpuPowerLimitPercent <= 40);
-        });
-    }
-
-    [Fact]
-    public async Task DryRun_FanRampDown_IsHeldByHysteresis()
-    {
-        var godMode = new FakeGodModeController();
-        // Hot first (fans up), then cold for a long time (fans should come down, but not every tick).
-        var hot = Enumerable.Repeat(Sensors(95, 90), 6);
-        var cold = Enumerable.Repeat(Sensors(45, 45), 30);
-        var sensors = new FakeSensorsController(hot.Concat(cold).ToArray());
-        var controller = new CoolModeController(sensors, godMode, Settings(), new HeuristicCoolModePolicy(),
-            new CoolModeDataLogger(Path.GetTempFileName()), FanQuantizer.Default);
-
-        var trace = await controller.DryRunAsync(36);
-        var coldTrace = trace.Skip(6).ToList();
-
-        var decreases = coldTrace.Zip(coldTrace.Skip(1), (a, b) => b.FanLevel < a.FanLevel).Count(x => x);
-        var peak = trace.Take(6).Max(a => a.FanLevel);
-
-        Assert.True(coldTrace.Last().FanLevel < peak, "fans eventually ramp down");
-        // At most one step per FanDownHoldTicks (3) ticks.
-        Assert.True(decreases <= coldTrace.Count / 3 + 1);
     }
 }
 
