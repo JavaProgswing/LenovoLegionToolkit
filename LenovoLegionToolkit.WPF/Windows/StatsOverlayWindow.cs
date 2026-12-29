@@ -241,6 +241,12 @@ public class StatsOverlayWindow : Window
             PlaceOnScreen();
         }
 
+        // Five checks a second are only needed to get out of the way of the mouse.
+        var watchMouse = s.OverlayFadeOnHover && s.OverlayLocked && (target > 0 || _pointerOver);
+        var interval = TimeSpan.FromMilliseconds(watchMouse ? 200 : 1000);
+        if (_presenceTimer.Interval != interval)
+            _presenceTimer.Interval = interval;
+
         if (Math.Abs(target - _appliedOpacity) < 0.01)
             return;
 

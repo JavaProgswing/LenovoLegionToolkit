@@ -169,12 +169,27 @@ public abstract class AbstractSensorsController(GPUController gpuController) : I
 
     private static Task<int> GetCpuMaxCoreClockAsync() => WMI.LenovoGameZoneData.GetCPUFrequencyAsync();
 
+    /// <summary>
+    /// Reading clocks and load counts as GPU activity. On battery, leave a GPU that nothing uses alone so it can
+    /// power itself off; its temperature still comes from the embedded controller.
+    /// </summary>
+    public static bool ShouldReadGpu(GPUState state, bool onBattery) => state switch
+    {
+        GPUState.PoweredOff or GPUState.Unknown => false,
+        GPUState.Inactive => !onBattery,
+        _ => true
+    };
+
+    private static bool IsOnBattery() => PInvoke.GetSystemPowerStatus(out var status) && status.ACLineStatus == 0;
+
     private async Task<GPUInfo> GetGPUInfoAsync()
     {
-        if (gpuController.IsSupported())
-            await gpuController.StartAsync().ConfigureAwait(false);
+        // Looking for the GPU loads and unloads NVAPI, so only do it while nothing watches the GPU yet.
+        if (gpuController.IsStarted || gpuController.IsSupported())
+            gpuController.KeepAlive();
 
-        if (await gpuController.GetLastKnownStateAsync().ConfigureAwait(false) is GPUState.PoweredOff or GPUState.Unknown)
+        var state = await gpuController.GetLastKnownStateAsync().ConfigureAwait(false);
+        if (!ShouldReadGpu(state, IsOnBattery()))
             return GPUInfo.Empty;
 
         try

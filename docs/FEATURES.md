@@ -49,6 +49,11 @@ This replaces the adaptive Cool Mode loop and thermal calibration of 2.27 - 2.32
 after the update: it restores presets of an interrupted calibration, resets flat fan curves that calibration left
 behind, and moves the old data files to `old-cool-mode` in the settings folder. Old shortcuts and profiles keep working.
 
+### Measured battery life
+
+While on battery, one reading per minute goes into `BatteryUsageLearner`, per profile. After 20 minutes in a mode its
+tile on the Modes page shows the runtime on a full charge. It only observes. Editing what a mode does starts over.
+
 ### Custom mode on battery
 
 `BatteryTdpGuard` sits where Custom presets are written, so it covers every way to activate one. On battery it limits
@@ -58,6 +63,8 @@ each power value to a percentage of its range. `--allow-all-power-modes-on-batte
 
 - `TelemetryService` is the only poller for live values. It reads what subscribers ask for, at the fastest requested
   interval, and stops when nobody is subscribed.
+- The NVIDIA GPU is left alone on battery while nothing uses it (`AbstractSensorsController.ShouldReadGpu`), and its
+  refresh loop ends within 20 seconds of the last sensor reading (`GPUController.KeepAlive`), so it can power itself off.
 - `StatsOverlayView` draws the overlay, both in the real window and in the preview on the Stats page. Every value has a
   fixed width, so nothing moves when numbers change.
 - `StatsOverlayWindow` hosts it: click-through, never takes focus, remembers whether it was on, stays on screen when
@@ -67,10 +74,15 @@ each power value to a percentage of its range. `--allow-all-power-modes-on-batte
 - The app normally runs at idle priority while minimized. It doesn't while the overlay is visible or shortcuts are
   active, because both would lag behind a game.
 
+## Tray
+
+Right-click: all modes, quick actions, overlay, settings, open, restart, exit. Hover: active mode, NVIDIA GPU state and
+battery. `TrayHelper` builds the menu, `StatusWindow` the popup.
+
 ## Keyboard shortcuts
 
 Settings > Keyboard shortcuts. They work on external keyboards too: the hook ignores the `EXTENDED` flag that keyboards
-such as the Aula F75 set on every key. Actions are stored by name in `keybinds.json`; never remove members of
+such as the Aula F75 set on every key. Keys needed for typing must be combined with Ctrl, Alt or Win. Actions are stored by name in `keybinds.json`; never remove members of
 `KeybindAction`.
 
 ## GPU auto-overclock
@@ -92,8 +104,15 @@ step, so an interrupted run is treated as a crash and backed off at the next sta
 - `log/lifecycle.log` records starts, exits, who asked for them, crashes, sleep and automatic mode switches.
   Settings > Troubleshooting explains how the last run ended.
 
+## Updates
+
+The app looks for updates in the releases of this fork. A release counts when its tag is a version (`2.34.0`, with or
+without `v`) and it has a file ending in `Setup.exe`.
+
 ## Development
 
+- Release: `make.bat 2.34.0` writes `build_installer\LenovoLegionToolkitSetup.exe`. Pushing the tag does the same on
+  GitHub and creates a draft release, once Actions are enabled for the fork.
 - Tests: `dotnet test LenovoLegionToolkit.Tests`
 - `--ui-snapshot=<folder>` renders every page and the overlay to PNG with sample values, then exits. It runs next to an
   installed copy and changes no hardware. Set `LENOVO_LEGION_TOOLKIT_APPDATA` to a scratch folder to keep your settings

@@ -35,6 +35,9 @@ public class PowerProfileSettings() : AbstractSettings<PowerProfileSettings.Powe
 
         public Guid? LowBatteryProfileId { get; set; } = PowerProfileDefaults.BatterySaverId;
 
+        /// <summary>Measured battery draw per profile id. Replaced as a whole, never changed in place.</summary>
+        public Dictionary<Guid, BatteryUsage> BatteryUsage { get; set; } = [];
+
         /// <summary>Original Windows values captured before a profile first changed them, so "Leave" can restore them.</summary>
         public SystemTweakBaseline Baseline { get; set; } = new();
     }

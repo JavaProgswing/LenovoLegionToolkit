@@ -6,11 +6,13 @@ using System.Windows.Media;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Controllers;
 using LenovoLegionToolkit.Lib.Controllers.GodMode;
+using LenovoLegionToolkit.Lib.Controllers.Profiles;
 using LenovoLegionToolkit.Lib.Extensions;
 using LenovoLegionToolkit.Lib.Features;
 using LenovoLegionToolkit.Lib.System;
 using LenovoLegionToolkit.Lib.Utils;
 using LenovoLegionToolkit.WPF.Extensions;
+using LenovoLegionToolkit.WPF.Utils;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Common;
 
@@ -21,11 +23,13 @@ public partial class StatusWindow
     private readonly struct StatusWindowData(
         PowerModeState? powerModeState,
         string? godModePresetName,
+        PowerProfile? profile,
         GPUStatus? gpuStatus,
         BatteryInformation? batteryInformation,
         BatteryState? batteryState,
         bool hasUpdate)
     {
+        public PowerProfile? Profile { get; } = profile;
         public PowerModeState? PowerModeState { get; } = powerModeState;
         public string? GodModePresetName { get; } = godModePresetName;
         public GPUStatus? GPUStatus { get; } = gpuStatus;
@@ -91,7 +95,7 @@ public partial class StatusWindow
         }
         catch { /* Ignored */ }
 
-        return new(state, godModePresetName, gpuStatus, batteryInformation, batteryState, hasUpdate);
+        return new(state, godModePresetName, IoCContainer.Resolve<PowerProfileController>().ActiveProfile, gpuStatus, batteryInformation, batteryState, hasUpdate);
     }
 
     private StatusWindow(StatusWindowData data)
@@ -123,13 +127,17 @@ public partial class StatusWindow
         if (Log.Instance.IsTraceEnabled)
             _title.Text += " [LOGGING ENABLED]";
 
-        RefreshPowerMode(data.PowerModeState, data.GodModePresetName);
+        RefreshPowerMode(data.PowerModeState, data.GodModePresetName, data.Profile);
         RefreshDiscreteGpu(data.GPUStatus);
         RefreshBattery(data.BatteryInformation, data.BatteryState);
         RefreshUpdate(data.HasUpdate);
     }
 
-    private void StatusWindow_Loaded(object sender, RoutedEventArgs e) => MoveBottomRightEdgeOfWindowToMousePosition();
+    private void StatusWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (!UiSnapshot.IsActive)
+            MoveBottomRightEdgeOfWindowToMousePosition();
+    }
 
     private void MoveBottomRightEdgeOfWindowToMousePosition()
     {
@@ -160,10 +168,13 @@ public partial class StatusWindow
             Top = mouse.Y + offset;
     }
 
-    private void RefreshPowerMode(PowerModeState? powerModeState, string? godModePresetName)
+    private void RefreshPowerMode(PowerModeState? powerModeState, string? godModePresetName, PowerProfile? profile)
     {
-        _powerModeValueLabel.Content = powerModeState?.GetDisplayName() ?? "-";
-        _powerModeValueIndicator.Fill = powerModeState?.GetSolidColorBrush() ?? new(Colors.Transparent);
+        // The mode picked in the app; the plain Lenovo power mode when it was changed by hand (Fn+Q).
+        _powerModeValueLabel.Content = profile?.Name ?? powerModeState?.GetDisplayName() ?? "-";
+        _powerModeValueIndicator.Fill = profile is not null
+            ? new SolidColorBrush(ProfileVisuals.Accent(profile.Kind))
+            : powerModeState?.GetSolidColorBrush() ?? new(Colors.Transparent);
 
         if (powerModeState == PowerModeState.GodMode)
         {
@@ -189,33 +200,21 @@ public partial class StatusWindow
 
         if (status.Value.State is GPUState.Active or GPUState.MonitorConnected)
         {
-            _gpuPowerStateValueLabel.Content = status.Value.PerformanceState ?? "-";
-
             _gpuActive.Visibility = Visibility.Visible;
             _gpuInactive.Visibility = Visibility.Collapsed;
             _gpuPoweredOff.Visibility = Visibility.Collapsed;
-            _gpuPowerStateValue.Visibility = Visibility.Visible;
-            _gpuPowerStateValueLabel.Visibility = Visibility.Visible;
         }
         else if (status.Value.State is GPUState.PoweredOff)
         {
-            _gpuPowerStateValueLabel.Content = null;
-
             _gpuActive.Visibility = Visibility.Collapsed;
             _gpuInactive.Visibility = Visibility.Collapsed;
             _gpuPoweredOff.Visibility = Visibility.Visible;
-            _gpuPowerStateValue.Visibility = Visibility.Collapsed;
-            _gpuPowerStateValueLabel.Visibility = Visibility.Collapsed;
         }
         else
         {
-            _gpuPowerStateValueLabel.Content = status.Value.PerformanceState ?? "-";
-
             _gpuActive.Visibility = Visibility.Collapsed;
             _gpuInactive.Visibility = Visibility.Visible;
             _gpuPoweredOff.Visibility = Visibility.Collapsed;
-            _gpuPowerStateValue.Visibility = Visibility.Visible;
-            _gpuPowerStateValueLabel.Visibility = Visibility.Visible;
         }
 
         _gpuGrid.Visibility = Visibility.Visible;
@@ -228,9 +227,8 @@ public partial class StatusWindow
             _batteryIcon.Symbol = SymbolRegular.Battery024;
             _batteryValueLabel.Content = "-";
             _batteryModeValueLabel.Content = "-";
-            _batteryDischargeValueLabel.Content = "-";
-            _batteryMinDischargeValueLabel.Content = "-";
-            _batteryMaxDischargeValueLabel.Content = "-";
+            _batteryPowerLabel.Visibility = Visibility.Collapsed;
+            _batteryDischargeValueLabel.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -258,9 +256,14 @@ public partial class StatusWindow
         _batteryIcon.Symbol = symbol;
         _batteryValueLabel.Content = $"{batteryInformation.Value.BatteryPercentage}%";
         _batteryModeValueLabel.Content = batteryState.GetDisplayName();
-        _batteryDischargeValueLabel.Content = $"{batteryInformation.Value.DischargeRate / 1000.0:+0.00;-0.00;0.00} W";
-        _batteryMinDischargeValueLabel.Content = $"{batteryInformation.Value.MinDischargeRate / 1000.0:+0.00;-0.00;0.00} W";
-        _batteryMaxDischargeValueLabel.Content = $"{batteryInformation.Value.MaxDischargeRate / 1000.0:+0.00;-0.00;0.00} W";
+
+        // Full and plugged in: nothing flows, so there is nothing to tell.
+        var watts = batteryInformation.Value.DischargeRate / 1000.0;
+        var flows = Math.Abs(watts) >= 0.1 ? Visibility.Visible : Visibility.Collapsed;
+        _batteryPowerLabel.Content = watts < 0 ? "Using" : "Charging at";
+        _batteryPowerLabel.Visibility = flows;
+        _batteryDischargeValueLabel.Content = $"{Math.Abs(watts):0.0} W";
+        _batteryDischargeValueLabel.Visibility = flows;
     }
 
     private void RefreshUpdate(bool hasUpdate) => _updateIndicator.Visibility = hasUpdate ? Visibility.Visible : Visibility.Collapsed;

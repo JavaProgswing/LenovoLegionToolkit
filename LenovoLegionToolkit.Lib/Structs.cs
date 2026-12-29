@@ -866,7 +866,7 @@ public readonly struct Time(int hour, int minute)
 
 public readonly struct Update(Release release)
 {
-    public Version Version { get; } = Version.Parse(release.TagName);
+    public Version Version { get; } = TryParseVersion(release.TagName, out var version) ? version : new Version(0, 0);
     public string Title { get; } = release.Name;
     public string Description { get; } = release.Body;
     public DateTimeOffset Date { get; } = release.PublishedAt ?? release.CreatedAt;
@@ -874,6 +874,14 @@ public readonly struct Update(Release release)
         .Where(ra => ra.Name.EndsWith("setup.exe", StringComparison.InvariantCultureIgnoreCase))
         .Select(ra => ra.BrowserDownloadUrl)
         .FirstOrDefault();
+
+    /// <summary>Accepts release tags with and without a leading "v" ("2.33.0", "v2.27.0").</summary>
+    public static bool TryParseVersion(string? tag, out Version version)
+    {
+        var ok = Version.TryParse(tag?.TrimStart('v', 'V'), out var parsed);
+        version = parsed ?? new Version(0, 0);
+        return ok;
+    }
 
     #region Equality
 

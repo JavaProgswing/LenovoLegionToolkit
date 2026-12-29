@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -25,6 +26,8 @@ public class ProfileButton : System.Windows.Controls.Button
     private readonly TextBlock _name = new() { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _detail = new() { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
 
+    private readonly TextBlock _runtime = new() { FontSize = 12, Margin = new Thickness(0, 4, 0, 0), Visibility = Visibility.Collapsed };
+
     public PowerProfile Profile { get; private set; }
 
     public bool IsActive
@@ -46,6 +49,8 @@ public class ProfileButton : System.Windows.Controls.Button
 
         _name.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
         _detail.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
+        _runtime.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
+        _runtime.ToolTip = "Measured on this laptop while you used this mode on battery.";
 
         if (large)
         {
@@ -61,6 +66,7 @@ public class ProfileButton : System.Windows.Controls.Button
             stack.Children.Add(_icon);
             stack.Children.Add(_name);
             stack.Children.Add(_detail);
+            stack.Children.Add(_runtime);
             Content = stack;
         }
         else
@@ -80,7 +86,8 @@ public class ProfileButton : System.Windows.Controls.Button
         Update(profile, false, false);
     }
 
-    public void Update(PowerProfile profile, bool active, bool applying)
+    /// <param name="runtime">Measured runtime on a full charge, shown on the large button only.</param>
+    public void Update(PowerProfile profile, bool active, bool applying, TimeSpan? runtime = null)
     {
         Profile = profile;
         IsActive = active;
@@ -95,6 +102,9 @@ public class ProfileButton : System.Windows.Controls.Button
             _detail.Text = applying ? "Switching…" : summary;
         else
             ToolTip = summary;
+
+        _runtime.Text = runtime is { } r ? $"About {ProfileVisuals.Duration(r)} on a full charge" : string.Empty;
+        _runtime.Visibility = runtime is null ? Visibility.Collapsed : Visibility.Visible;
 
         Opacity = applying ? 0.7 : 1;
         AutomationProperties.SetName(this, profile.Name);

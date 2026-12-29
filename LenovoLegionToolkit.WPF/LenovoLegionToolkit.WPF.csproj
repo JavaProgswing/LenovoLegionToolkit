@@ -10,8 +10,8 @@
 		<Authors>Bartosz Cichecki;Yashasvi Allenkujur</Authors>
 		<Company>LenovoLegionToolkit Contributors</Company>
 		<Description>Open-source toolkit for Lenovo Legion and LOQ laptops</Description>
-		<FileVersion>2.33.0</FileVersion>
-		<Version>2.33.0</Version>
+		<FileVersion>2.34.0</FileVersion>
+		<Version>2.34.0</Version>
 		<Nullable>enable</Nullable>
 		<UseWPF>true</UseWPF>
 		<UseWindowsForms>true</UseWindowsForms>

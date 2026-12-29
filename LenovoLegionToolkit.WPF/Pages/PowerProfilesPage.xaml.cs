@@ -44,6 +44,7 @@ public partial class PowerProfilesPage
     private PowerProfile? _editing;
     private Guid? _applyingId;
     private bool _refreshing;
+    private double _fullChargeWattHours;
 
     public PowerProfilesPage()
     {
@@ -92,7 +93,17 @@ public partial class PowerProfilesPage
         RefreshTiles();
     }));
 
-    private void Telemetry_Updated(object? sender, TelemetrySnapshot s) => Dispatcher.BeginInvoke(() => Safe(() => SetStatus(s)));
+    private void Telemetry_Updated(object? sender, TelemetrySnapshot s) => Dispatcher.BeginInvoke(() => Safe(() =>
+    {
+        // Needed for the runtime on the tiles, and not known yet when the page opens first.
+        if (_fullChargeWattHours <= 0 && s.Battery is { FullChargeCapacity: > 0 } battery)
+        {
+            _fullChargeWattHours = battery.FullChargeCapacity / 1000.0;
+            RefreshTiles();
+        }
+
+        SetStatus(s);
+    }));
 
     private static void Safe(Action action)
     {
@@ -143,7 +154,7 @@ public partial class PowerProfilesPage
         }
 
         foreach (var (button, profile) in _tiles.Children.OfType<Grid>().Select(g => g.Children.OfType<ProfileButton>().First()).Zip(profiles))
-            button.Update(profile, profile.Id == highlighted, profile.Id == _applyingId);
+            button.Update(profile, profile.Id == highlighted, profile.Id == _applyingId, _controller.FullChargeRuntime(profile.Id, _fullChargeWattHours));
 
         var notes = _controller.LastResult is { } r && r.Profile.Id == active?.Id && _applyingId is null ? r.Notes : [];
         _notesText.Text = string.Join(Environment.NewLine, notes);

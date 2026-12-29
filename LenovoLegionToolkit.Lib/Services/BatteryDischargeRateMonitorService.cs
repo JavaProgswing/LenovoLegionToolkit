@@ -35,15 +35,19 @@ public class BatteryDischargeRateMonitorService
                 try
                 {
                     Battery.SetMinMaxDischargeRate();
-
-                    await Task.Delay(TimeSpan.FromSeconds(3), token).ConfigureAwait(false);
                 }
-                catch (OperationCanceledException) { }
                 catch (Exception ex)
                 {
                     if (Log.Instance.IsTraceEnabled)
                         Log.Instance.Trace($"Battery monitoring service failed.", ex);
                 }
+
+                try
+                {
+                    // Runs for as long as the app does, so it must not cost battery itself.
+                    await Task.Delay(TimeSpan.FromSeconds(10), token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { }
             }
 
             if (Log.Instance.IsTraceEnabled)

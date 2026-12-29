@@ -1,27 +1,26 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
 using LenovoLegionToolkit.Lib;
 using LenovoLegionToolkit.Lib.Automation;
 using LenovoLegionToolkit.Lib.Automation.Pipeline;
 using LenovoLegionToolkit.Lib.Controllers.Profiles;
+using LenovoLegionToolkit.Lib.Utils;
 using LenovoLegionToolkit.WPF.Assets;
 using LenovoLegionToolkit.WPF.Resources;
 using LenovoLegionToolkit.WPF.Windows;
 using LenovoLegionToolkit.WPF.Windows.Utils;
 using Wpf.Ui.Common;
-using Wpf.Ui.Controls;
-using Wpf.Ui.Controls.Interfaces;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 
 namespace LenovoLegionToolkit.WPF.Utils;
 
 public class TrayHelper : IDisposable
 {
-    private const string NAVIGATION_TAG = "navigation";
-    private const string STATIC_TAG = "static";
+    private const string MODE_TAG = "mode";
     private const string AUTOMATION_TAG = "automation";
 
     private readonly ThemeManager _themeManager = IoCContainer.Resolve<ThemeManager>();
@@ -36,11 +35,11 @@ public class TrayHelper : IDisposable
 
     private NotifyIcon? _notifyIcon;
 
-    public TrayHelper(INavigation navigation, Action bringToForeground, bool trayTooltipEnabled)
+    public TrayHelper(Action bringToForeground, bool trayTooltipEnabled)
     {
         _bringToForeground = bringToForeground;
 
-        InitializeStaticItems(navigation);
+        InitializeStaticItems();
 
         var notifyIcon = new NotifyIcon
         {
@@ -55,7 +54,7 @@ public class TrayHelper : IDisposable
         notifyIcon.OnClick += (_, _) => _bringToForeground();
         _notifyIcon = notifyIcon;
 
-        _themeManager.ThemeApplied += (_, _) => _contextMenu.Resources = App.Current.Resources;
+        _themeManager.ThemeApplied += ThemeManager_ThemeApplied;
     }
 
     public async Task InitializeAsync()
@@ -64,89 +63,79 @@ public class TrayHelper : IDisposable
         pipelines = pipelines.Where(p => p.Trigger is null).ToList();
         SetAutomationItems(pipelines);
 
-        _automationProcessor.PipelinesChanged += (_, p) => SetAutomationItems(p);
+        _automationProcessor.PipelinesChanged += AutomationProcessor_PipelinesChanged;
     }
 
-    private void InitializeStaticItems(INavigation navigation)
+    /// <summary>For the UI snapshot.</summary>
+    public ContextMenu Menu => _contextMenu;
+
+    private void ThemeManager_ThemeApplied(object? sender, EventArgs e) => _contextMenu.Resources = App.Current.Resources;
+
+    private void AutomationProcessor_PipelinesChanged(object? sender, List<AutomationPipeline> pipelines) =>
+        _contextMenu.Dispatcher.BeginInvoke(() => SetAutomationItems(pipelines));
+
+    /// <summary>What people open this menu for comes first: the modes, one click each. Pages are left to the window.</summary>
+    private void InitializeStaticItems()
     {
-        foreach (var navigationItem in navigation.Items.OfType<NavigationItem>())
+        _contextMenu.Items.Add(new Separator { Tag = MODE_TAG });
+
+        var overlayMenuItem = AddItem(string.Empty, SymbolRegular.DataUsage24, App.ToggleStatsOverlay);
+
+        AddItem(Resource.SettingsPage_Title, SymbolRegular.Settings24, async () =>
         {
-            var navigationMenuItem = new MenuItem
-            {
-                SymbolIcon = navigationItem.Icon,
-                Header = navigationItem.Content,
-                Tag = NAVIGATION_TAG
-            };
-            navigationMenuItem.Click += async (_, _) =>
-            {
-                _contextMenu.IsOpen = false;
-                _bringToForeground();
+            _bringToForeground();
 
-                await Task.Delay(TimeSpan.FromMilliseconds(500));
-                navigation.Navigate(navigationItem.PageTag);
-            };
-            _contextMenu.Items.Add(navigationMenuItem);
-        }
+            // The window may still be on its way out of the tray.
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+            (App.Current.MainWindow as MainWindow)?.NavigateTo("settings");
+        });
+        AddItem($"{Resource.Open} {Resource.AppName}", SymbolRegular.Open24, _bringToForeground).FontWeight = FontWeights.SemiBold;
 
-        _contextMenu.Items.Add(new Separator { Tag = NAVIGATION_TAG });
+        _contextMenu.Items.Add(new Separator());
 
-        var modesMenuItem = new MenuItem { SymbolIcon = SymbolRegular.TopSpeed24, Header = "Mode", Tag = STATIC_TAG };
-        _contextMenu.Items.Add(modesMenuItem);
+        AddItem("Restart", SymbolRegular.ArrowSync24, async () => await App.Current.RestartAppAsync());
+        AddItem("Exit", SymbolRegular.Power24, async () => await App.Current.ShutdownAsync());
 
-        var overlayMenuItem = new MenuItem { SymbolIcon = SymbolRegular.DataUsage24, Tag = STATIC_TAG };
-        overlayMenuItem.Click += (_, _) =>
-        {
-            _contextMenu.IsOpen = false;
-            App.ToggleStatsOverlay();
-        };
-        _contextMenu.Items.Add(overlayMenuItem);
-
-        _contextMenu.Opened += (_, _) =>
+        void Refresh()
         {
             overlayMenuItem.Header = App.IsStatsOverlayVisible ? "Hide overlay" : "Show overlay";
-            BuildModeItems(modesMenuItem);
-        };
+            BuildModeItems();
+        }
 
-        _contextMenu.Items.Add(new Separator { Tag = STATIC_TAG });
-
-        var restartMenuItem = new MenuItem { SymbolIcon = SymbolRegular.ArrowSync24, Header = "Restart Legion Toolkit", Tag = STATIC_TAG };
-        restartMenuItem.Click += async (_, _) =>
-        {
-            _contextMenu.IsOpen = false;
-            await App.Current.RestartAppAsync();
-        };
-        _contextMenu.Items.Add(restartMenuItem);
-
-        var openMenuItem = new MenuItem { Header = Resource.Open, Tag = STATIC_TAG };
-        openMenuItem.Click += (_, _) =>
-        {
-            _contextMenu.IsOpen = false;
-            _bringToForeground();
-        };
-        _contextMenu.Items.Add(openMenuItem);
-
-        var closeMenuItem = new MenuItem { Header = Resource.Close, Tag = STATIC_TAG };
-        closeMenuItem.Click += async (_, _) =>
-        {
-            _contextMenu.IsOpen = false;
-            await App.Current.ShutdownAsync();
-        };
-        _contextMenu.Items.Add(closeMenuItem);
+        Refresh();
+        _contextMenu.Opened += (_, _) => Refresh();
     }
 
-    private void BuildModeItems(MenuItem parent)
+    private MenuItem AddItem(string header, SymbolRegular icon, Action action)
     {
-        parent.Items.Clear();
+        var item = new MenuItem { SymbolIcon = icon, Header = header };
+        item.Click += (_, _) =>
+        {
+            _contextMenu.IsOpen = false;
+            action();
+        };
+        _contextMenu.Items.Add(item);
+        return item;
+    }
+
+    private void BuildModeItems()
+    {
+        foreach (var old in _contextMenu.Items.OfType<MenuItem>().Where(i => MODE_TAG.Equals(i.Tag)).ToArray())
+            _contextMenu.Items.Remove(old);
+
         var controller = IoCContainer.Resolve<PowerProfileController>();
         var activeId = controller.ActiveProfile?.Id;
+        var index = 0;
 
         foreach (var profile in controller.Profiles)
         {
+            var active = profile.Id == activeId;
             var item = new MenuItem
             {
                 SymbolIcon = ProfileVisuals.Icon(profile.Kind),
-                Header = profile.Id == activeId ? $"{profile.Name}  ✓" : profile.Name,
-                FontWeight = profile.Id == activeId ? System.Windows.FontWeights.SemiBold : System.Windows.FontWeights.Normal
+                Header = active ? $"{profile.Name}  ✓" : profile.Name,
+                FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal,
+                Tag = MODE_TAG
             };
             item.Click += async (_, _) =>
             {
@@ -155,21 +144,26 @@ public class TrayHelper : IDisposable
                 {
                     await Task.Run(() => controller.ApplyAsync(profile));
                 }
-                catch {  /* Ignored. */ }
+                catch (Exception ex)
+                {
+                    Log.Instance.Trace($"Switching mode from the tray failed.", ex);
+                }
             };
-            parent.Items.Add(item);
+            _contextMenu.Items.Insert(index++, item);
         }
     }
 
+    /// <summary>Quick actions go below the modes, with their own separator.</summary>
     private void SetAutomationItems(List<AutomationPipeline> pipelines)
     {
         foreach (var item in _contextMenu.Items.OfType<Control>().Where(mi => AUTOMATION_TAG.Equals(mi.Tag)).ToArray())
             _contextMenu.Items.Remove(item);
 
-        pipelines = pipelines.Where(p => p.Trigger is null).Reverse().ToList();
+        pipelines = pipelines.Where(p => p.Trigger is null).ToList();
+        if (pipelines.Count == 0)
+            return;
 
-        if (pipelines.Count != 0)
-            _contextMenu.Items.Insert(0, new Separator { Tag = AUTOMATION_TAG });
+        var index = _contextMenu.Items.OfType<Control>().TakeWhile(i => MODE_TAG.Equals(i.Tag)).Count();
 
         foreach (var pipeline in pipelines)
         {
@@ -189,13 +183,17 @@ public class TrayHelper : IDisposable
                 {
                     await _automationProcessor.RunNowAsync(pipeline);
                 }
-                catch {  /* Ignored. */ }
+                catch (Exception ex)
+                {
+                    Log.Instance.Trace($"Quick action from the tray failed.", ex);
+                }
             };
 
-            _contextMenu.Items.Insert(0, item);
+            _contextMenu.Items.Insert(index++, item);
         }
-    }
 
+        _contextMenu.Items.Insert(index, new Separator { Tag = AUTOMATION_TAG });
+    }
     public void MakeVisible()
     {
         if (_notifyIcon is null)
@@ -207,6 +205,9 @@ public class TrayHelper : IDisposable
     public void Dispose()
     {
         GC.SuppressFinalize(this);
+
+        _themeManager.ThemeApplied -= ThemeManager_ThemeApplied;
+        _automationProcessor.PipelinesChanged -= AutomationProcessor_PipelinesChanged;
 
         if (_notifyIcon is not null)
             _notifyIcon.Visible = false;

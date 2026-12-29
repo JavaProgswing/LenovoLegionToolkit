@@ -14,6 +14,9 @@ namespace LenovoLegionToolkit.Lib.Utils;
 
 public class UpdateChecker
 {
+    private const string RepositoryOwner = "JavaProgswing";
+    private const string RepositoryName = "LenovoLegionToolkit";
+
     private readonly HttpClientFactory _httpClientFactory;
     private readonly UpdateCheckSettings _updateCheckSettings = IoCContainer.Resolve<UpdateCheckSettings>();
     private readonly AsyncLock _updateSemaphore = new();
@@ -59,7 +62,7 @@ public class UpdateChecker
                 var productInformation = new ProductHeaderValue("LenovoLegionToolkit-UpdateChecker");
                 var connection = new Connection(productInformation, adapter);
                 var githubClient = new GitHubClient(connection);
-                var releases = await githubClient.Repository.Release.GetAll("BartoszCichecki", "LenovoLegionToolkit", new ApiOptions { PageSize = 5 }).ConfigureAwait(false);
+                var releases = await githubClient.Repository.Release.GetAll(RepositoryOwner, RepositoryName, new ApiOptions { PageSize = 5 }).ConfigureAwait(false);
 
                 var thisReleaseVersion = Assembly.GetEntryAssembly()?.GetName().Version;
                 var thisBuildDate = Assembly.GetEntryAssembly()?.GetBuildDateTime() ?? new DateTime(2000, 1, 1);
@@ -68,7 +71,9 @@ public class UpdateChecker
                     .Where(r => !r.Draft)
                     .Where(r => !r.Prerelease)
                     .Where(r => (r.PublishedAt ?? r.CreatedAt).UtcDateTime >= thisBuildDate)
+                    .Where(r => Update.TryParseVersion(r.TagName, out _))
                     .Select(r => new Update(r))
+                    .Where(r => r.Url is not null) // nothing to install without a setup file
                     .Where(r => r.Version > thisReleaseVersion)
                     .OrderByDescending(r => r.Version)
                     .ToArray();

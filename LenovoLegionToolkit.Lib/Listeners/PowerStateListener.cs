@@ -159,8 +159,12 @@ public class PowerStateListener : IListener<PowerStateListener.ChangedEventArgs>
             });
         }
 
-        // Unplugging must re-apply Custom mode so BatteryTdpGuard engages the battery TDP cap.
-        if (powerStateEvent is PowerStateEvent.StatusChange && powerAdapterState is PowerAdapterStatus.Disconnected && _lastPowerAdapterState is not PowerAdapterStatus.Disconnected)
+        // Custom mode is limited on battery (BatteryTdpGuard), so it must be written again when the laptop is
+        // unplugged, and also when it is plugged into a weak charger. A full charger is handled below.
+        var batteryLimitChanged = (powerAdapterState, _lastPowerAdapterState) is
+            (PowerAdapterStatus.Disconnected, not PowerAdapterStatus.Disconnected) or
+            (PowerAdapterStatus.ConnectedLowWattage, PowerAdapterStatus.Disconnected);
+        if (powerStateEvent is PowerStateEvent.StatusChange && batteryLimitChanged)
         {
             _ = Task.Run(async () =>
             {

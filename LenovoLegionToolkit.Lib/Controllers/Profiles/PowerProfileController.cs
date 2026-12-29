@@ -45,6 +45,8 @@ public class PowerProfileController(
 {
     private readonly AsyncLock _lock = new();
     private readonly LowBatteryRule _lowBatteryRule = new();
+    private readonly BatteryUsageLearner _usageLearner = new();
+    private int _unsavedUsage;
     private bool _listening;
     private volatile bool _applying;
     private volatile bool _startupDone;
@@ -84,7 +86,12 @@ public class PowerProfileController(
         var list = Profiles.ToList();
         var index = list.FindIndex(p => p.Id == profile.Id);
         if (index >= 0)
+        {
+            // What was measured describes the old settings, unless only the name changed.
+            if (list[index] with { Name = profile.Name, Description = profile.Description } != profile)
+                SetUsage(profile.Id, null);
             list[index] = profile;
+        }
         else
             list.Add(profile);
 
@@ -246,7 +253,9 @@ public class PowerProfileController(
     {
         var s = settings.Store;
         var onBattery = await IsOnBatteryAsync().ConfigureAwait(false);
-        var percent = onBattery ? Battery.GetBatteryInformation().BatteryPercentage : -1;
+        BatteryInformation? battery = onBattery ? Battery.GetBatteryInformation() : null;
+        var percent = battery?.BatteryPercentage ?? -1;
+        LearnUsage(onBattery, (battery?.DischargeRate ?? 0) / 1000.0);
 
         if (!_lowBatteryRule.ShouldSwitch(s.LowBatterySwitchEnabled, onBattery, percent, s.LowBatteryThresholdPercent, s.ActiveProfileId, s.LowBatteryProfileId))
             return;
@@ -259,6 +268,38 @@ public class PowerProfileController(
         if (result is not null)
             LowBatterySwitched?.Invoke(this, result);
     }
+
+    private void LearnUsage(bool onBattery, double batteryWatts)
+    {
+        var id = settings.Store.ActiveProfileId;
+        var known = id is { } key ? settings.Store.BatteryUsage.GetValueOrDefault(key) : null;
+        if (_usageLearner.Observe(id, onBattery, batteryWatts, DateTime.UtcNow, known) is { } usage && id is { } profileId)
+        {
+            SetUsage(profileId, usage);
+            _unsavedUsage++;
+        }
+
+        // Writing the file every minute would wake the disk for nothing.
+        if (_unsavedUsage >= 10 || (_unsavedUsage > 0 && !onBattery))
+        {
+            _unsavedUsage = 0;
+            settings.SynchronizeStore();
+        }
+    }
+
+    private void SetUsage(Guid id, BatteryUsage? usage)
+    {
+        var all = new Dictionary<Guid, BatteryUsage>(settings.Store.BatteryUsage);
+        if (usage is null)
+            all.Remove(id);
+        else
+            all[id] = usage;
+        settings.Store.BatteryUsage = all;
+    }
+
+    /// <summary>Expected runtime of a profile on a full charge, from its measured draw. Null while unknown.</summary>
+    public TimeSpan? FullChargeRuntime(Guid id, double fullChargeWattHours) =>
+        BatteryUsageLearner.FullChargeRuntime(settings.Store.BatteryUsage.GetValueOrDefault(id), fullChargeWattHours);
 
     public async Task<PowerProfileApplyResult?> ApplyAsync(Guid id)
     {

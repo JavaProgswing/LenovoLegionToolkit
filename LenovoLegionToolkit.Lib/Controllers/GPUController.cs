@@ -14,8 +14,14 @@ namespace LenovoLegionToolkit.Lib.Controllers;
 
 public class GPUController
 {
-    private readonly AsyncLock _lock = new();
+    /// <summary>How long the refresh loop outlives the last <see cref="KeepAlive"/>. Longer than the slowest sensor poll (5 s).</summary>
+    private static readonly TimeSpan LeaseDuration = TimeSpan.FromSeconds(12);
 
+    private readonly AsyncLock _lock = new();
+    private readonly object _loopSync = new();
+
+    private bool _pinned;
+    private DateTime _leaseUntil = DateTime.MinValue;
     private Task? _refreshTask;
     private CancellationTokenSource? _refreshCancellationTokenSource;
 
@@ -25,7 +31,7 @@ public class GPUController
     private string? _performanceState;
 
     public event EventHandler<GPUStatus>? Refreshed;
-    public bool IsStarted { get => _refreshTask != null; }
+    public bool IsStarted { get => _refreshTask is { IsCompleted: false }; }
 
     public bool IsSupported()
     {
@@ -63,10 +69,34 @@ public class GPUController
         }
     }
 
+    /// <summary>Refresh until <see cref="StopAsync"/>. For UI that shows the GPU state itself.</summary>
     public Task StartAsync(int delay = 1_000, int interval = 5_000)
     {
-        if (IsStarted)
-            return Task.CompletedTask;
+        lock (_loopSync)
+        {
+            _pinned = true;
+            EnsureLoop(delay, interval);
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Refresh for as long as this keeps being called. Sensor polling uses it: nobody tells it when polling ends,
+    /// and a loop left behind would query the NVIDIA GPU every 5 seconds, forever, with the window in the tray.
+    /// </summary>
+    public void KeepAlive()
+    {
+        lock (_loopSync)
+        {
+            _leaseUntil = DateTime.UtcNow + LeaseDuration;
+            EnsureLoop(1_000, 5_000);
+        }
+    }
+
+    private void EnsureLoop(int delay, int interval)
+    {
+        if (IsStarted && _refreshCancellationTokenSource is { IsCancellationRequested: false })
+            return;
 
         if (Log.Instance.IsTraceEnabled)
             Log.Instance.Trace($"Starting... [delay={delay}, interval={interval}]");
@@ -74,7 +104,24 @@ public class GPUController
         _refreshCancellationTokenSource = new CancellationTokenSource();
         var token = _refreshCancellationTokenSource.Token;
         _refreshTask = Task.Run(() => RefreshLoopAsync(delay, interval, token), token);
-        return Task.CompletedTask;
+    }
+
+    /// <summary>True when neither the UI nor sensor polling needs the loop any more. Forgets it in the same step.</summary>
+    private bool ReleaseLoopIfUnused(CancellationToken token)
+    {
+        lock (_loopSync)
+        {
+            if (_pinned || DateTime.UtcNow < _leaseUntil)
+                return false;
+
+            // Another loop may have replaced this one already.
+            if (_refreshCancellationTokenSource?.Token == token)
+            {
+                _refreshCancellationTokenSource = null;
+                _refreshTask = null;
+            }
+            return true;
+        }
     }
 
     public async Task StopAsync(bool waitForFinish = false)
@@ -82,19 +129,35 @@ public class GPUController
         if (Log.Instance.IsTraceEnabled)
             Log.Instance.Trace($"Stopping... [refreshTask.isNull={_refreshTask is null}, _refreshCancellationTokenSource.IsCancellationRequested={_refreshCancellationTokenSource?.IsCancellationRequested}]");
 
-        if (_refreshCancellationTokenSource is not null)
-            await _refreshCancellationTokenSource.CancelAsync().ConfigureAwait(false);
+        CancellationTokenSource? cancellationTokenSource;
+        Task? refreshTask;
+        lock (_loopSync)
+        {
+            _pinned = false;
+
+            // Sensors are still being polled (overlay, automations): the loop ends by itself after they stop.
+            if (DateTime.UtcNow < _leaseUntil)
+                return;
+
+            cancellationTokenSource = _refreshCancellationTokenSource;
+            refreshTask = _refreshTask;
+            _refreshCancellationTokenSource = null;
+            _refreshTask = null;
+        }
+
+        if (cancellationTokenSource is not null)
+            await cancellationTokenSource.CancelAsync().ConfigureAwait(false);
 
         if (waitForFinish)
         {
             if (Log.Instance.IsTraceEnabled)
                 Log.Instance.Trace($"Waiting to finish...");
 
-            if (_refreshTask is not null)
+            if (refreshTask is not null)
             {
                 try
                 {
-                    await _refreshTask.ConfigureAwait(false);
+                    await refreshTask.ConfigureAwait(false);
                 }
                 catch (OperationCanceledException) { }
             }
@@ -102,9 +165,6 @@ public class GPUController
             if (Log.Instance.IsTraceEnabled)
                 Log.Instance.Trace($"Finished");
         }
-
-        _refreshCancellationTokenSource = null;
-        _refreshTask = null;
 
         if (Log.Instance.IsTraceEnabled)
             Log.Instance.Trace($"Stopped");
@@ -199,10 +259,18 @@ public class GPUController
                     Refreshed?.Invoke(this, new GPUStatus(_state, _performanceState, _processes));
                 }
 
-                if (interval > 0)
-                    await Task.Delay(interval, token).ConfigureAwait(false);
-                else
+                if (interval <= 0)
                     break;
+
+                await Task.Delay(interval, token).ConfigureAwait(false);
+
+                if (ReleaseLoopIfUnused(token))
+                {
+                    // The next user must not act on what the GPU was doing back then.
+                    using (await _lock.LockAsync(token).ConfigureAwait(false))
+                        _state = GPUState.Unknown;
+                    break;
+                }
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
